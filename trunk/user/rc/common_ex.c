@@ -333,9 +333,6 @@ get_eeprom_params(void)
 		strcat(fwver_sub, FWREVSTR);
 	}
 #endif
-	/* 4.0 test build: keep the real kernel version in nvram "firmver",
-	 * but show the test release label in the Web UI. */
-	strcpy(fwver_sub, "5.12-test");
 	nvram_set_temp("productid", trim_r(productid));
 	nvram_set_temp("firmver", trim_r(fwver));
 	nvram_set_temp("firmver_sub", trim_r(fwver_sub));

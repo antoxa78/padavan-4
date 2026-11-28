@@ -34,6 +34,10 @@ allow_fail() {
 }
 
 ALOCK=$WORK/allow.lock
+exec 7>"/tmp/adblock-mutation.lock"
+if ! flock -n 7; then
+    allow_fail "allow failed: another list update is in progress"
+fi
 if [ -f "$WORK/update.lock" ] && kill -0 "$(cat "$WORK/update.lock")" 2>/dev/null; then
     allow_fail "allow failed: update in progress"
 fi
@@ -104,9 +108,11 @@ if [ "$LIST_ERROR" = "0" ]; then
             rm -f "$WORK/hosts.paused" "$WORK/hosts.paused.new" "$DIR/hosts.gz.new"
         fi
     elif [ "$LIVE_HAD_LINES" = "1" ] || [ -s "$WORK/hosts.v4" ]; then
-        gzip -6 -c "$WORK/hosts.v4" > "$DIR/hosts.gz.new" 2>/dev/null &&
-            chmod 644 "$DIR/hosts.gz.new" &&
-            mv "$DIR/hosts.gz.new" "$DIR/hosts.gz"
+        if ! gzip -6 -c "$WORK/hosts.v4" > "$DIR/hosts.gz.new" 2>/dev/null ||
+                ! chmod 644 "$DIR/hosts.gz.new" ||
+                ! mv "$DIR/hosts.gz.new" "$DIR/hosts.gz"; then
+            LIST_ERROR=1
+        fi
         rm -f "$DIR/hosts.gz.new"
     fi
 fi

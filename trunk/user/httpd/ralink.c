@@ -48,6 +48,16 @@
 
 /******************************************************************************************************************************************/
 
+static void
+sanitize_lease_host(char *s)
+{
+	while (*s) {
+		if (*s == '<' || *s == '>' || *s == '&' || *s == '"' || *s == '\'')
+			*s = '_';
+		s++;
+	}
+}
+
 /* Dump leases in <tr><td>hostname</td><td>MAC</td><td>IP</td><td>expires</td></tr> format */
 int
 ej_lan_leases(int eid, webs_t wp, int argc, char **argv)
@@ -87,6 +97,7 @@ ej_lan_leases(int eid, webs_t wp, int argc, char **argv)
 		
 		if (!dh_host[0])
 			strcpy(dh_host, "*");
+		sanitize_lease_host(dh_host);
 		
 		// convert MAC to upper case
 		for (i=0; i<strlen(dh_mac); i++)

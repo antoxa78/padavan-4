@@ -350,21 +350,15 @@ var validator = {
 		if(v == 'wan_ipaddr_x' || v == 'wan_netmask_x' ||
 				v == 'lan_ipaddr' || v == 'lan_netmask' ||
 				v == 'lan1_ipaddr' || v == 'lan1_netmask'){
-			// 2008.03 James. patch for Oleg's patch. {
-			/*if(document.form.wan_proto.value == "static" || document.form.wan_proto.value == "pptp")
-				return 1;
-			else
-				return 0;*/
 			if(document.form.wan_proto.value == "static")
 				return 1;
 			else if(document.form.wan_proto.value == "pppoe" && this.inet_network(document.form.wan_ipaddr_x.value))
 				return 1;
-			else if((document.form.wan_proto.value=="pptp" || document.form.wan_proto.value == "l2tp")
+			else if(document.form.wan_proto.value == "l2tp"
 					&& document.form.wan_ipaddr_x.value != '0.0.0.0')
 				return 1;
 			else
 				return 0;
-			// 2008.03 James. patch for Oleg's patch. }
 		}
 		
 		else return 0;

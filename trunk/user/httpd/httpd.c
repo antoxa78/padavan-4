@@ -115,6 +115,18 @@ static uaddr login_ip;			// the logined ip
 static char login_mac[18] = {0};	// the logined mac
 static char auth_basic_data[MAX_AUTH_LEN];
 
+#define AUTH_FAIL_MAX_ENTRIES	8
+#define AUTH_FAIL_MAX_TRIES	10
+#define AUTH_FAIL_WINDOW	60
+
+typedef struct {
+	uaddr ip;
+	long first;
+	unsigned int count;
+} auth_fail_entry_t;
+
+static auth_fail_entry_t auth_fails[AUTH_FAIL_MAX_ENTRIES];
+
 #if defined (USE_IPV6)
 static const struct in6_addr in6in4addr_loopback = {{{0x00, 0x00, 0x00, 0x00,
                                                       0x00, 0x00, 0x00, 0x00,
@@ -189,6 +201,71 @@ is_uaddr_equal(const uaddr *ip1, const uaddr *ip2)
 		return 1;
 
 	return 0;
+}
+
+static auth_fail_entry_t *
+auth_fail_lookup(const uaddr *ip, int create)
+{
+	int i, free_idx = -1;
+	long now = uptime();
+
+	for (i = 0; i < AUTH_FAIL_MAX_ENTRIES; i++) {
+		if (auth_fails[i].ip.len == 0) {
+			if (free_idx < 0)
+				free_idx = i;
+			continue;
+		}
+
+		if ((unsigned long)(now - auth_fails[i].first) > AUTH_FAIL_WINDOW) {
+			memset(&auth_fails[i], 0, sizeof(auth_fails[i]));
+			if (free_idx < 0)
+				free_idx = i;
+			continue;
+		}
+
+		if (is_uaddr_equal(ip, &auth_fails[i].ip))
+			return &auth_fails[i];
+	}
+
+	if (!create || free_idx < 0)
+		return NULL;
+
+	memset(&auth_fails[free_idx], 0, sizeof(auth_fails[free_idx]));
+	memcpy(&auth_fails[free_idx].ip, ip, sizeof(uaddr));
+	auth_fails[free_idx].first = now;
+
+	return &auth_fails[free_idx];
+}
+
+static int
+auth_fail_blocked(const uaddr *ip)
+{
+	auth_fail_entry_t *e = auth_fail_lookup(ip, 0);
+
+	return (e != NULL && e->count >= AUTH_FAIL_MAX_TRIES);
+}
+
+static void
+auth_fail_add(const uaddr *ip)
+{
+	auth_fail_entry_t *e = auth_fail_lookup(ip, 1);
+
+	if (!e)
+		return;
+
+	if (e->count == 0)
+		e->first = uptime();
+	if (e->count < 1000000)
+		e->count++;
+}
+
+static void
+auth_fail_clear(const uaddr *ip)
+{
+	auth_fail_entry_t *e = auth_fail_lookup(ip, 0);
+
+	if (e)
+		memset(e, 0, sizeof(*e));
 }
 
 static int
@@ -308,9 +385,15 @@ is_http_client_allowed(const usockaddr *usa)
 
 	usockaddr_to_uaddr(usa, &uip);
 
-	/* 1. get MAC from IP (allow if failed) */
-	if (find_mac_from_ip(&uip, mac, &is_lan_client) < 0)
+	/* 1. get MAC from IP.  IPv6 clients have no /proc/net/arp entry, so
+	 *    they must not bypass the wired/main-AP restriction. */
+	if (find_mac_from_ip(&uip, mac, &is_lan_client) < 0) {
+#if defined (USE_IPV6)
+		if (uip.family == AF_INET6)
+			return (http_acl_mode >= 2);
+#endif
 		return 1;
+	}
 
 	/* 2. do not check wireless sta list if client not from br0 */
 	if (!is_lan_client)
@@ -607,6 +690,10 @@ send_headers( int status, const char *title, const char *extra_header, const cha
 	fprintf( conn_fp, "%s %d %s\r\n", PROTOCOL, status, title );
 	fprintf( conn_fp, "Server: %s\r\n", SERVER_NAME );
 	fprintf( conn_fp, "Date: %s\r\n", timebuf );
+	fprintf( conn_fp, "X-Frame-Options: SAMEORIGIN\r\n" );
+	fprintf( conn_fp, "X-Content-Type-Options: nosniff\r\n" );
+	fprintf( conn_fp, "Referrer-Policy: same-origin\r\n" );
+	fprintf( conn_fp, "Content-Security-Policy: frame-ancestors 'self'\r\n" );
 	if (extra_header) {
 		fprintf( conn_fp, "%s\r\n", extra_header );
 	} else if (st) {
@@ -742,6 +829,175 @@ eat_post_data(FILE *conn_fp, int clen)
 }
 
 static void
+copy_header_value(char *dst, size_t dstlen, const char *src)
+{
+	size_t n = 0;
+
+	while (*src == ' ' || *src == '\t')
+		src++;
+	while (*src && *src != '\r' && *src != '\n' && n + 1 < dstlen)
+		dst[n++] = *src++;
+	while (n > 0 && (dst[n - 1] == ' ' || dst[n - 1] == '\t'))
+		n--;
+	dst[n] = '\0';
+}
+
+static int
+extract_url_scheme(const char *url, const char *scheme,
+		   char *authority, size_t authority_len)
+{
+	size_t scheme_len = strlen(scheme);
+	const char *start;
+	char *end;
+	size_t len;
+
+	if (strncasecmp(url, scheme, scheme_len) != 0 ||
+	    strncmp(url + scheme_len, "://", 3) != 0)
+		return 0;
+
+	start = url + scheme_len + 3;
+	end = strpbrk(start, "/?#");
+	len = end ? (size_t)(end - start) : strlen(start);
+	if (len == 0 || len >= authority_len)
+		return 0;
+
+	memcpy(authority, start, len);
+	authority[len] = '\0';
+
+	/* Browsers omit the default port from both Host and Origin. */
+	end = strrchr(authority, ':');
+	if (end && strcmp(end + 1, strcmp(scheme, "https") == 0 ? "443" : "80") == 0)
+		*end = '\0';
+
+	return 1;
+}
+
+static int
+same_request_origin(const char *host, const char *origin,
+		    const char *referer, int is_ssl)
+{
+	const char *scheme = is_ssl ? "https" : "http";
+	char authority[512];
+	char normalized_host[256];
+	char *port;
+	int checked = 0;
+
+	if (!host[0])
+		return 0;
+
+	snprintf(normalized_host, sizeof(normalized_host), "%s", host);
+	port = strrchr(normalized_host, ':');
+	if (port && strcmp(port + 1, is_ssl ? "443" : "80") == 0)
+		*port = '\0';
+
+	if (origin[0]) {
+		if (!extract_url_scheme(origin, scheme, authority,
+					sizeof(authority)) ||
+		    strcasecmp(authority, normalized_host) != 0)
+			return 0;
+		checked = 1;
+	}
+
+	if (referer[0]) {
+		if (!extract_url_scheme(referer, scheme, authority,
+					sizeof(authority)) ||
+		    strcasecmp(authority, normalized_host) != 0)
+			return 0;
+		checked = 1;
+	}
+
+	return checked;
+}
+
+static int
+host_header_is_allowed(const char *host)
+{
+	char normalized[256];
+	char extra[256];
+	char *p, *token, *saveptr;
+	struct in_addr addr4;
+#if defined (USE_IPV6)
+	struct in6_addr addr6;
+#endif
+	const char *name;
+
+	if (!host[0])
+		return 0;
+
+	snprintf(normalized, sizeof(normalized), "%s", host);
+
+	/* IPv6 literal, optionally followed by :port. */
+	if (normalized[0] == '[') {
+		p = strchr(normalized, ']');
+		if (!p)
+			return 0;
+		*p = '\0';
+#if defined (USE_IPV6)
+		if (inet_pton(AF_INET6, normalized + 1, &addr6) == 1)
+			return 1;
+#endif
+		return 0;
+	}
+
+	/* Strip :port from an IPv4 address or hostname. */
+	p = strrchr(normalized, ':');
+	if (p && p[1] && strspn(p + 1, "0123456789") == strlen(p + 1))
+		*p = '\0';
+
+	/* A trailing dot is valid in a hostname. */
+	p = normalized + strlen(normalized);
+	if (p > normalized && p[-1] == '.')
+		p[-1] = '\0';
+
+	/* DNS rebinding uses a hostname, not an IP literal. */
+	if (inet_pton(AF_INET, normalized, &addr4) == 1)
+		return 1;
+
+	if (!strcasecmp(normalized, "localhost"))
+		return 1;
+
+	name = nvram_safe_get("computer_name");
+	if (name[0]) {
+		if (!strcasecmp(normalized, name))
+			return 1;
+
+		snprintf(extra, sizeof(extra), "%s.lan", name);
+		if (!strcasecmp(normalized, extra))
+			return 1;
+
+		snprintf(extra, sizeof(extra), "%s.local", name);
+		if (!strcasecmp(normalized, extra))
+			return 1;
+	}
+
+	name = nvram_safe_get("ddns_hostname_x");
+	if (name[0] && !strcasecmp(normalized, name))
+		return 1;
+
+	/* Optional space/comma-separated allowlist for custom local names. */
+	snprintf(extra, sizeof(extra), "%s", nvram_safe_get("http_allowed_hosts"));
+	for (token = strtok_r(extra, " ,", &saveptr); token;
+	     token = strtok_r(NULL, " ,", &saveptr)) {
+		if (!strcasecmp(normalized, token))
+			return 1;
+	}
+
+	return 0;
+}
+
+static int
+is_post_only_path(const char *file)
+{
+	return !strcmp(file, "apply.cgi") ||
+	       !strcmp(file, "applydb.cgi") ||
+	       !strcmp(file, "start_apply.htm") ||
+	       !strcmp(file, "wol_action.asp") ||
+	       !strcmp(file, "upgrade.cgi") ||
+	       !strcmp(file, "restore_nv.cgi") ||
+	       !strcmp(file, "restore_st.cgi");
+}
+
+static void
 try_pull_data(FILE *conn_fp, int conn_fd)
 {
 	int flags = fcntl(conn_fd, F_GETFL);
@@ -835,7 +1091,11 @@ handle_request(FILE *conn_fp, const conn_item_t *item)
 	char line[4096];
 	char *method, *path, *protocol, *authorization, *boundary;
 	char *cur, *end, *cp, *file, *query;
+	char host_header[256] = {0};
+	char origin_header[512] = {0};
+	char referer_header[1024] = {0};
 	int len, login_state, method_id, do_logout, clen = 0;
+	int request_is_ssl = 0;
 	time_t if_modified_since = (time_t)-1;
 	struct mime_handler *handler;
 	struct stat st, *p_st = NULL;
@@ -877,6 +1137,15 @@ handle_request(FILE *conn_fp, const conn_item_t *item)
 		if (strncasecmp(cur, "Accept-Language:", 16) == 0) {
 			if (!http_has_lang)
 				http_has_lang = set_preferred_lang(cur + 16);
+		}
+		else if (strncasecmp(cur, "Host:", 5) == 0) {
+			copy_header_value(host_header, sizeof(host_header), cur + 5);
+		}
+		else if (strncasecmp(cur, "Origin:", 7) == 0) {
+			copy_header_value(origin_header, sizeof(origin_header), cur + 7);
+		}
+		else if (strncasecmp(cur, "Referer:", 8) == 0) {
+			copy_header_value(referer_header, sizeof(referer_header), cur + 8);
 		}
 		else if (strncasecmp( cur, "Authorization:", 14) == 0) {
 			cp = cur + 14;
@@ -948,6 +1217,20 @@ handle_request(FILE *conn_fp, const conn_item_t *item)
 
 	usockaddr_to_uaddr(&item->usa, &conn_ip);
 
+	/* Reject requests for an unconfigured Host.  This closes the DNS
+	 * rebinding hole left by checking Origin only against Host. */
+	if (!host_header_is_allowed(host_header)) {
+		if (method_id == HTTP_METHOD_POST)
+			eat_post_data(conn_fp, clen);
+		send_error(403, "Forbidden", NULL,
+			   "Host not allowed. Use the router IP or a configured hostname.", conn_fp);
+		return;
+	}
+
+#if defined (SUPPORT_HTTPS)
+	request_is_ssl = item->ssl;
+#endif
+
 	login_state = http_login_check(&conn_ip);
 	
 	if (login_state == 0) {
@@ -981,16 +1264,43 @@ handle_request(FILE *conn_fp, const conn_item_t *item)
 	do_logout = (strcmp(file, "Logout.asp") == 0) ? 1 : 0;
 
 	if (handler->need_auth && login_state > 1 && !do_logout) {
+		if (authorization && authorization[0] && auth_fail_blocked(&conn_ip)) {
+			if (method_id == HTTP_METHOD_POST)
+				eat_post_data(conn_fp, clen);
+			send_error(429, "Too Many Requests", "Retry-After: 60",
+				   "Too many failed login attempts. Try again later.", conn_fp);
+			return;
+		}
+
 		if (!auth_check(authorization)) {
+			if (authorization && authorization[0])
+				auth_fail_add(&conn_ip);
 			http_logout(&conn_ip);
 			if (method_id == HTTP_METHOD_POST)
 				eat_post_data(conn_fp, clen);
 			send_authenticate(conn_fp);
 			return;
 		}
+
+		auth_fail_clear(&conn_ip);
 		
 		if (login_state == 2)
 			http_login(&conn_ip);
+	}
+
+	if (method_id != HTTP_METHOD_POST && is_post_only_path(file)) {
+		send_error(405, "Method Not Allowed", NULL,
+			   "This endpoint requires POST.", conn_fp);
+		return;
+	}
+
+	if (method_id == HTTP_METHOD_POST &&
+	    !same_request_origin(host_header, origin_header, referer_header,
+				 request_is_ssl)) {
+		eat_post_data(conn_fp, clen);
+		send_error(403, "Forbidden", NULL,
+			   "Cross-origin request rejected.", conn_fp);
+		return;
 	}
 
 	if (method_id == HTTP_METHOD_POST) {
@@ -1122,11 +1432,11 @@ main(int argc, char **argv)
 		sprintf(path_dhp, "%s/%s", STORAGE_HTTPSSL_DIR, "dh1024.pem");
 		if (ssl_server_init(path_ca, path_crt, path_key, path_dhp, nvram_get("https_clist")) != 0) {
 			http_port[1] = 0;
-			/* avoid httpd unload */
+			/* Keep the router reachable while the certificate is being
+			 * generated.  Do not persist http_proto=0: the certificate
+			 * task restarts httpd, which then serves HTTPS only. */
 			if (!http_port[0])
 				http_port[0] = SERVER_PORT;
-			if (nvram_get_int("http_proto") == 1)
-				nvram_set_int("http_proto", 0);
 		}
 	}
 #endif

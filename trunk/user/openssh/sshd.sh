@@ -22,12 +22,8 @@ func_create_config()
 # The default requires explicit activation of protocol 1
 #Protocol 2
 
-# HostKey for protocol version 1
-#HostKey ${dir_storage}/ssh_host_key
-
 # HostKeys for protocol version 2
 HostKey ${rsa_key}
-HostKey ${dsa_key}
 #HostKey ${dir_storage}/ssh_host_ecdsa_key
 HostKey ${ed25519_key}
 
@@ -78,7 +74,7 @@ IgnoreUserKnownHosts yes
 #PermitEmptyPasswords no
 
 # Change to no to disable s/key passwords
-ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
 
 AllowAgentForwarding no
 #AllowTcpForwarding yes
@@ -123,13 +119,18 @@ func_start()
 		[ -f "${old_path}/${i}.pub" ] && mv -n "${old_path}/${i}.pub" "$dir_storage"
 	done
 
-	if [ ! -f "$rsa_key" ] || [ ! -f "$dsa_key" ] || [ ! -f "$ed25519_key" ] ; then
+	if [ ! -f "$rsa_key" ] || [ ! -f "$ed25519_key" ] ; then
 		/usr/bin/ssh-keygen -A
 	fi
 
 	if [ ! -f "$sshd_config" ] ; then
 		func_create_config
 	fi
+
+	# Migrate configs created by OpenSSH 8.x:
+	# - DSA host keys are unsupported by 9.9;
+	# - ChallengeResponseAuthentication was renamed.
+	sed -i '/ssh_host_dsa_key/d; s/ChallengeResponseAuthentication/KbdInteractiveAuthentication/' "$sshd_config"
 
 	touch /var/run/utmp
 

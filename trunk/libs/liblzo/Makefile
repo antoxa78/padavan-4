@@ -1,5 +1,6 @@
 SRC_NAME=lzo-2.10
-SRC_URL=http://www.oberhumer.com/opensource/lzo/download/$(SRC_NAME).tar.gz
+SRC_URL=https://www.oberhumer.com/opensource/lzo/download/$(SRC_NAME).tar.gz
+SRC_SHA256=c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072
 
 CFLAGS += -O2
 
@@ -8,8 +9,9 @@ all: download_test extract_test config_test
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.gz ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.gz $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.gz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.gz" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \

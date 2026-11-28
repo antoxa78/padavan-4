@@ -1,13 +1,15 @@
 SRC_NAME=libmnl-1.0.4
-SRC_URL=http://www.netfilter.org/projects/libmnl/files/$(SRC_NAME).tar.bz2
+SRC_URL=https://www.netfilter.org/projects/libmnl/files/$(SRC_NAME).tar.bz2
+SRC_SHA256=171f89699f286a5854b72b91d06e8f8e3683064c5901fb09d954a9ab6f551f81
 
 all: download_test extract_test config_test
 	$(MAKE) -C $(SRC_NAME)
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.bz2 ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.bz2 $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.bz2 $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.bz2" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \

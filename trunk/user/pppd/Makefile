@@ -27,7 +27,6 @@ romfs:
 	$(ROMFSINST) -d pppd/pppd /usr/sbin/pppd
 	$(ROMFSINST) -d pppd/plugins/rp-pppoe/rp-pppoe.so /usr/lib/pppd/rp-pppoe.so
 	$(ROMFSINST) -d pppd/plugins/pppol2tp/pppol2tp.so /usr/lib/pppd/pppol2tp.so
-	$(ROMFSINST) -d pppd/plugins/pptp/pptp.so /usr/lib/pppd/pptp.so
 
 install: $(BINDIR) $(MANDIR)/man8 install-progs install-devel
 

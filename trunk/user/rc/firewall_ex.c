@@ -696,7 +696,6 @@ is_need_tcp_mss_wan(int unit, int wan_proto, char *man_if)
 			return 1;
 	} else {
 		if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-		    wan_proto == IPV4_WAN_PROTO_PPTP ||
 		    wan_proto == IPV4_WAN_PROTO_L2TP)
 			return 1;
 		
@@ -985,10 +984,6 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 			if (i_vpns_type == 1) {
 				/* accept L2TP */
 				fprintf(fp, "-A %s -p %s --dport %d -j %s\n", dtype, "udp", 1701, logaccept);
-			} else {
-				/* accept PPTP */
-				fprintf(fp, "-A %s -p %s --dport %d -j %s\n", dtype, "tcp", 1723, logaccept);
-				fprintf(fp, "-A %s -p %d -j %s\n", dtype, 47, logaccept);
 			}
 			
 			/* Jump to vpnlist chain */
@@ -1520,9 +1515,6 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 #endif
 			if (i_vpns_type == 1) {
 				fprintf(fp, "-A %s -p udp --dport %d -j %s\n", dtype, 1701, logaccept);
-			} else {
-				fprintf(fp, "-A %s -p tcp --dport %d -j %s\n", dtype, 1723, logaccept);
-				fprintf(fp, "-A %s -p %d -j %s\n", dtype, 47, logaccept);
 			}
 		}
 		
@@ -1982,9 +1974,6 @@ ipt_nat_rules(char *man_if, char *man_ip,
 				if (i_vpns_type == 1) {
 					/* L2TP */
 					vpn_proto_mask |= 0x02;
-				} else {
-					/* PPTP */
-					vpn_proto_mask |= 0x01;
 				}
 			}
 			
@@ -2006,17 +1995,12 @@ ipt_nat_rules(char *man_if, char *man_ip,
 				if (i_vpnc_type == 1) {
 					/* L2TP */
 					vpn_proto_mask |= 0x02;
-				} else {
-					/* PPTP */
-					vpn_proto_mask |= 0x01;
 				}
 			}
 			
 			/* skip DMZ for WAN VPN client */
 			if (wan_proto == IPV4_WAN_PROTO_L2TP)
 				vpn_proto_mask |= 0x02;
-			else if (wan_proto == IPV4_WAN_PROTO_PPTP)
-				vpn_proto_mask |= 0x01;
 			
 #if defined (APP_OPENVPN)
 			if (vpn_proto_mask & 0x04) {
@@ -2034,11 +2018,6 @@ ipt_nat_rules(char *man_if, char *man_ip,
 #endif
 			if (vpn_proto_mask & 0x02) {
 				fprintf(fp, "-A %s -p %s --dport %d -j RETURN\n", dtype, "udp", 1701);
-			}
-			
-			if (vpn_proto_mask & 0x01) {
-				fprintf(fp, "-A %s -p %d -j RETURN\n", dtype, 47);
-				fprintf(fp, "-A %s -p %s --dport %d -j RETURN\n", dtype, "tcp", 1723);
 			}
 #if defined (USE_IPV6)
 			/* skip DMZ for local IPv6 (SIT) */

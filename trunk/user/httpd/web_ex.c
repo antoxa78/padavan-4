@@ -97,6 +97,60 @@ shell_escape_single(char *dst, size_t dstlen, const char *src)
 	}
 	dst[j] = '\0';
 }
+
+#if defined (APP_OPENVPN) || defined (SUPPORT_HTTPS)
+static int
+valid_cert_bits(const char *value)
+{
+	size_t i, len;
+	int bits;
+
+	if (!value || !(len = strlen(value)) || len > 31)
+		return 0;
+	for (i = 0; i < len; i++) {
+		if (!isalnum((unsigned char)value[i]))
+			return 0;
+	}
+	if (strspn(value, "0123456789") == len) {
+		bits = atoi(value);
+		return bits >= 2048 && bits <= 8192;
+	}
+	return !strcmp(value, "prime256v1") ||
+	       !strcmp(value, "secp384r1") ||
+	       !strcmp(value, "secp521r1") ||
+	       !strcmp(value, "ed25519") ||
+	       !strcmp(value, "ed448");
+}
+
+#if defined (SUPPORT_HTTPS)
+static int
+valid_https_name(const char *value)
+{
+	size_t i, len;
+
+	if (!value || !(len = strlen(value)) || len > 253)
+		return 0;
+	for (i = 0; i < len; i++) {
+		if (!isalnum((unsigned char)value[i]) &&
+		    value[i] != '.' && value[i] != '-')
+			return 0;
+	}
+	return 1;
+}
+#endif
+
+static int
+valid_cert_days(const char *value)
+{
+	char *end;
+	long days = strtol(value, &end, 10);
+
+	if (end == value || *end != '\0' || days < 1 || days > 3650)
+		return 365;
+	return (int)days;
+}
+#endif
+
 extern void unescape(char *s);
 extern struct evDesc events_desc[];
 extern int auth_nvram_changed;
@@ -1582,7 +1636,6 @@ wanlink_hook(int eid, webs_t wp, int argc, char **argv)
 				
 				// Dual access with RAS Modem
 				if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-				    wan_proto == IPV4_WAN_PROTO_PPTP ||
 				    wan_proto == IPV4_WAN_PROTO_L2TP) {
 					man_ifstate = get_if_state(man_ifname, addr4_man);
 					need_eth_link |= 1;
@@ -1631,7 +1684,6 @@ wanlink_hook(int eid, webs_t wp, int argc, char **argv)
 			}
 			
 			if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-			    wan_proto == IPV4_WAN_PROTO_PPTP ||
 			    wan_proto == IPV4_WAN_PROTO_L2TP) {
 				if (strncmp(wan_ifname, "ppp", 3) != 0)
 					wan_ifname = IFNAME_PPP;
@@ -1666,8 +1718,6 @@ wanlink_hook(int eid, webs_t wp, int argc, char **argv)
 			
 			if (wan_proto == IPV4_WAN_PROTO_PPPOE)
 				strcpy(wan_desc, "PPPoE");
-			else if (wan_proto == IPV4_WAN_PROTO_PPTP)
-				strcpy(wan_desc, "PPTP");
 			else if (wan_proto == IPV4_WAN_PROTO_L2TP)
 				strcpy(wan_desc, "L2TP");
 			else if (wan_proto == IPV4_WAN_PROTO_IPOE_DHCP)
@@ -3046,12 +3096,26 @@ static int openvpn_cli_cert_hook(int eid, webs_t wp, int argc, char **argv)
 
 static int ej_get_parameter(int eid, webs_t wp, int argc, char **argv) {
 	int ret = 0;
+	const unsigned char *p;
 
 	if (argc < 1)
 		return -1;
 
-	char *value = websGetVar(wp, argv[0], "");
-	websWrite(wp, "%s", value);
+	p = (const unsigned char *)websGetVar(wp, argv[0], "");
+	/* This hook is embedded inside JavaScript string literals.  Emit only
+	 * identifier/path-safe bytes directly and hex-escape everything else so
+	 * a request parameter cannot terminate the string or the script tag. */
+	while (*p) {
+		if ((*p >= 'a' && *p <= 'z') ||
+		    (*p >= 'A' && *p <= 'Z') ||
+		    (*p >= '0' && *p <= '9') ||
+		    *p == '.' || *p == '_' || *p == '-' || *p == '/' || *p == ':') {
+			websWrite(wp, "%c", *p);
+		} else {
+			websWrite(wp, "\\x%02x", *p);
+		}
+		p++;
+	}
 	return ret;
 }
 
@@ -3129,6 +3193,18 @@ static int ej_get_nvram_list(int eid, webs_t wp, int argc, char **argv) {
 	return 0;
 }
 
+static void
+sanitize_static_client_field(char *s)
+{
+	while (*s) {
+		unsigned char c = (unsigned char)*s;
+		if (c < 0x20 || c == '<' || c == '>' || c == '"' ||
+		    c == '\'' || c == '&' || c == '\\')
+			*s = '_';
+		s++;
+	}
+}
+
 // for detect static IP's client.
 static int ej_get_static_client(int eid, webs_t wp, int argc, char **argv)
 {
@@ -3153,10 +3229,11 @@ static int ej_get_static_client(int eid, webs_t wp, int argc, char **argv)
 			first_field = 1;
 			for (i = 0; i < 6; ++i) {
 				tail = strchr(head, ',');
-				if (tail != NULL) {
-					memset(field, 0, sizeof(field));
-					strncpy(field, head, (tail-head));
-				}
+				if (tail == NULL)
+					break;
+				memset(field, 0, sizeof(field));
+				strncpy(field, head, (tail-head));
+				sanitize_static_client_field(field);
 				
 				if (first_field) {
 					first_field = 0;
@@ -3601,12 +3678,17 @@ apply_cgi(const char *url, webs_t wp)
 		int sys_result = 1;
 #if defined(APP_OPENVPN)
 		char *common_name = websGetVar(wp, "common_name", "");
-		char *rsa_bits = websGetVar(wp, "rsa_bits", "1024");
-		int days_valid = atoi(websGetVar(wp, "days_valid", "365"));
+		char *rsa_bits = websGetVar(wp, "rsa_bits", "2048");
+		int days_valid = valid_cert_days(websGetVar(wp, "days_valid", "365"));
+		char safe_name[512];
 		if (strlen(common_name) < 1)
 			common_name = "client@ovpn";
-		if (get_login_safe())
-			sys_result = doSystem("/sbin/ovpn_export_client '%s' %s %d", common_name, rsa_bits, days_valid);
+		if (!valid_cert_bits(rsa_bits))
+			sys_result = 1;
+		else if (get_login_safe()) {
+			shell_escape_single(safe_name, sizeof(safe_name), common_name);
+			sys_result = doSystem("/sbin/ovpn_export_client '%s' %s %d", safe_name, rsa_bits, days_valid);
+		}
 #endif
 		websWrite(wp, "{\"sys_result\": %d}", sys_result);
 		return 0;
@@ -3616,12 +3698,17 @@ apply_cgi(const char *url, webs_t wp)
 		int sys_result = 1;
 #if defined(APP_OPENVPN)
 		char *common_name = websGetVar(wp, "common_name", "");
-		char *rsa_bits = websGetVar(wp, "rsa_bits", "1024");
-		int days_valid = atoi(websGetVar(wp, "days_valid", "365"));
+		char *rsa_bits = websGetVar(wp, "rsa_bits", "2048");
+		int days_valid = valid_cert_days(websGetVar(wp, "days_valid", "365"));
+		char safe_name[512];
 		if (strlen(common_name) < 1)
 			common_name = "OpenVPN Server";
-		if (get_login_safe())
-			sys_result = doSystem("/usr/bin/openvpn-cert.sh %s -n '%s' -b %s -d %d", "server", common_name, rsa_bits, days_valid);
+		if (!valid_cert_bits(rsa_bits))
+			sys_result = 1;
+		else if (get_login_safe()) {
+			shell_escape_single(safe_name, sizeof(safe_name), common_name);
+			sys_result = doSystem("/usr/bin/openvpn-cert.sh %s -n '%s' -b %s -d %d", "server", safe_name, rsa_bits, days_valid);
+		}
 #endif
 		websWrite(wp, "{\"sys_result\": %d}", sys_result);
 		return 0;
@@ -3631,12 +3718,17 @@ apply_cgi(const char *url, webs_t wp)
 		int sys_result = 1;
 #if defined(SUPPORT_HTTPS)
 		char *common_name = websGetVar(wp, "common_name", "");
-		char *rsa_bits = websGetVar(wp, "rsa_bits", "1024");
-		int days_valid = atoi(websGetVar(wp, "days_valid", "365"));
+		char *rsa_bits = websGetVar(wp, "rsa_bits", "2048");
+		int days_valid = valid_cert_days(websGetVar(wp, "days_valid", "365"));
+		char safe_name[512];
 		if (strlen(common_name) < 1)
 			common_name = nvram_safe_get("lan_ipaddr_t");
-		if (get_login_safe())
-			sys_result = doSystem("/usr/bin/https-cert.sh -n '%s' -b %s -d %d", common_name, rsa_bits, days_valid);
+		if (!valid_cert_bits(rsa_bits) || !valid_https_name(common_name))
+			sys_result = 1;
+		else if (get_login_safe()) {
+			shell_escape_single(safe_name, sizeof(safe_name), common_name);
+			sys_result = doSystem("/usr/bin/https-cert.sh -n '%s' -b %s -d %d", safe_name, rsa_bits, days_valid);
+		}
 #endif
 		websWrite(wp, "{\"sys_result\": %d}", sys_result);
 		return 0;
@@ -4229,6 +4321,7 @@ struct mime_handler mime_handlers[] = {
 
 	/* no-cached html/asp files with translations */
 	{ "**.htm*", "text/html", no_cache_IE, do_html_apply_post, do_ej, 1 },
+	{ "log_content.asp*", "text/plain", no_cache_IE, NULL, do_ej, 1 },
 	{ "**.asp*", "text/html", no_cache_IE, do_html_apply_post, do_ej, 1 },
 
 	/* no-cached javascript files with translations */

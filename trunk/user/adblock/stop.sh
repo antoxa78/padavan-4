@@ -1,6 +1,31 @@
 #!/bin/sh
 DIR=/etc/storage/adblock
 PID=/var/run/adblock-dnsmasq.pid
+CRON=/etc/storage/cron/crontabs/admin
+
+# Let an in-flight update finish its critical section, then make "disabled"
+# the final state.
+exec 8>"/tmp/adblock-state.lock"
+flock -x 8 || exit 1
+
+# Remove only Adblock-owned entries, under the same lock used by start.sh and
+# the reboot scheduler.  The command-column match migrates untagged entries
+# left by older firmware without deleting unrelated user commands.
+if [ -f "$CRON" ]; then
+    (
+        flock -x 9
+        TMP="/tmp/adblock-cron.$$"
+        awk '
+            /^# adblock-managed-begin$/ { skip = 1; next }
+            /^# adblock-managed-end$/ { skip = 0; next }
+            skip { next }
+            $6 ~ /^\/usr\/sbin\/adblock\/(watchdog|update)\.sh$/ { next }
+            { print }
+        ' "$CRON" > "$TMP" && chmod 600 "$TMP" && mv "$TMP" "$CRON"
+        rm -f "$TMP"
+    ) 9>"/tmp/adblock-cron.lock"
+    touch /etc/storage/cron/crontabs
+fi
 
 if [ "$(nvram get sw_mode)" = "3" ]; then
     iptables -t nat -D PREROUTING -i br0 -p udp --dport 53 -j REDIRECT --to-ports 53 2>/dev/null

@@ -44,7 +44,7 @@ mkdir -p -m 777 /var/state
 mkdir -p -m 777 /var/state/parport
 mkdir -p -m 777 /var/state/parport/svr_statue
 mkdir -p -m 777 /tmp/var
-mkdir -p -m 777 /tmp/hashes
+mkdir -p -m 700 /tmp/hashes && chmod 700 /tmp/hashes
 mkdir -p -m 777 /tmp/modem
 mkdir -p -m 777 /tmp/rc_notification
 mkdir -p -m 777 /tmp/rc_action_incomplete

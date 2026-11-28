@@ -558,6 +558,38 @@ void restart_frp(void){
 }
 #endif
 
+#if defined (SUPPORT_HTTPS)
+static void
+start_https_cert_generation(void)
+{
+	int http_proto = nvram_get_int("http_proto");
+	const char *lan_ip;
+
+	if (http_proto != 1 && http_proto != 2)
+		return;
+	if (check_if_file_exist("/etc/storage/https/server.crt") &&
+	    check_if_file_exist("/etc/storage/https/server.key"))
+		return;
+	if (check_if_file_exist("/tmp/https-cert.lock"))
+		return;
+
+	lan_ip = nvram_safe_get("lan_ipaddr");
+	if (!is_valid_ipv4(lan_ip))
+		lan_ip = "192.168.2.1";
+
+	/* Never block httpd/SSH startup on RSA key generation.  Generate in the
+	 * background, then ask rc to restart httpd with the new certificate. */
+	doSystem("( : > /tmp/https-cert.lock; "
+	         "/usr/bin/https-cert.sh -n %s; "
+	         "mkdir -p /tmp/rc_action_incomplete /tmp/rc_notification; "
+	         "touch /tmp/rc_action_incomplete/restart_httpd; "
+	         "touch /tmp/rc_notification/restart_httpd; "
+	         "kill -USR1 1; "
+	         "/sbin/mtd_storage.sh save; "
+	         "rm -f /tmp/https-cert.lock ) >/dev/null 2>&1 &", lan_ip);
+}
+#endif
+
 void
 start_httpd(int restart_fw)
 {
@@ -600,7 +632,9 @@ start_httpd(int restart_fw)
 
 #if defined (SUPPORT_HTTPS)
 	if (http_proto == 1 || http_proto == 2) {
-		int https_port = nvram_get_int("https_lport");
+		int https_port;
+
+		https_port = nvram_get_int("https_lport");
 		if (https_port < 81 || https_port > 65535 || https_port == http_port) {
 			https_port = 443;
 			nvram_set_int("https_lport", https_port);
@@ -740,6 +774,9 @@ start_services_once(int is_ap_mode)
 #if defined(APP_SSHD)
 	start_sshd();
 #endif
+#if defined(SUPPORT_HTTPS)
+	start_https_cert_generation();
+#endif
 	start_vpn_server();
 	start_watchdog();
 	start_gpio_btn();
@@ -759,7 +796,8 @@ start_services_once(int is_ap_mode)
 		start_xupnpd(IFNAME_BR);
 #endif
 	}
-doSystem("/usr/sbin/skipd -d /etc/storage/db");
+	if (check_if_file_exist("/usr/sbin/skipd"))
+		doSystem("/usr/sbin/skipd -d /etc/storage/db");
 #if defined(APP_SCUT)
 	start_scutclient();
 #endif

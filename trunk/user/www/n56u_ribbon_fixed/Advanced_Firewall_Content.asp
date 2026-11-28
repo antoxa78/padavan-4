@@ -39,7 +39,6 @@ var wItem = new Array(
 		new Array("SSH", "22", "TCP"),
 		new Array("TELNET", "23", "TCP"),
 		new Array("L2TP Tunnel", "1701", "UDP"),
-		new Array("PPTP Control", "1723", "TCP"),
 		new Array("GRE", "47", "OTHER"),
 		new Array("IPSEC-ESP", "50", "OTHER"),
 		new Array("IPSEC-AH", "51", "OTHER"),

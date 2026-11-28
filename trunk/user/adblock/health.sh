@@ -48,6 +48,10 @@ GW=$(ip route 2>/dev/null | awk '/^default / {
     for (i = 2; i <= NF; i++)
         if ($i == "via") { print $(i + 1); exit }
 }')
+if [ -z "$GW" ] && [ "$(nvram get sw_mode)" = "3" ]; then
+    GW=$(nvram get lan_gateway)
+    [ "$GW" = "$(nvram get lan_ipaddr)" ] && GW=""
+fi
 if [ -n "$GW" ]; then
     PING=$(ping -c 2 -W 1 -q "$GW" 2>/dev/null |
         sed -n 's|.*min/avg/max = [^/]*/\([^/]*\)/.*|\1|p')
@@ -74,9 +78,14 @@ TMPFREE=$(df -k /tmp 2>/dev/null | awk 'NR == 2 { printf "%.0f MB", $4/1024 }')
 # Router identity for the diagnostics page.
 LANIP=$(ip -4 addr show br0 2>/dev/null | awk '/inet / {sub(/\/.*/,"",$2); print $2; exit}')
 [ -z "$LANIP" ] && LANIP=$(nvram get lan_ipaddr)
-UPSTREAM=$(awk '/^nameserver/ {print $2; exit}' "$DIR/resolv.conf" 2>/dev/null)
-[ -z "$UPSTREAM" ] && UPSTREAM="$GW"
 SW=$(nvram get sw_mode)
+if [ "$SW" = "3" ]; then
+    UPSTREAM=$(awk '$1 == "nameserver" {print $2; exit}' "$DIR/resolv.conf" 2>/dev/null)
+else
+    # Router mode: the firmware dnsmasq uses the system resolver file.
+    UPSTREAM=$(awk '$1 == "nameserver" {print $2; exit}' /etc/resolv.conf 2>/dev/null)
+fi
+[ -z "$UPSTREAM" ] && UPSTREAM="not detected"
 case "$SW" in
     1) MODE="Router";;
     2) MODE="Repeater";;
@@ -121,6 +130,9 @@ if [ "$(nvram get adblock_enable)" != "0" ] &&
 elif [ "$RESOLVER" != "running" ]; then
     STATE="error"
     REASON="The DNS resolver is not running. Check the Adblock service and resolver status."
+elif [ "$DNS_STATE" != "ok" ] && [ "$UPSTREAM" = "not detected" ]; then
+    STATE="warn"
+    REASON="No upstream DNS server was detected. Set the Access Point gateway or LAN DNS server."
 elif [ "$DNS_STATE" != "ok" ]; then
     STATE="warn"
     REASON="The resolver is running, but the local DNS test failed. Check the upstream DNS and internet connection."

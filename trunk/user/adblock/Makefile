@@ -13,6 +13,7 @@ romfs:
 	rm -f $(INSTALLDIR)/usr/sbin/adblock/rollback.sh \
 	      $(INSTALLDIR)/usr/sbin/adblock/actions/adblock_apply.sh
 	$(ROMFSINST) /usr/sbin/adblock/start.sh
+	$(ROMFSINST) -p +x /usr/sbin/adblock/upstream.sh
 	$(ROMFSINST) -p +x /usr/sbin/adblock/save.sh
 	$(ROMFSINST) /usr/sbin/adblock/update.sh
 	$(ROMFSINST) /usr/sbin/adblock/watchdog.sh

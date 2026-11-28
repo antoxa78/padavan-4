@@ -14,6 +14,15 @@ UCLINUX_BUILD_USER=1
 include $(PROJECT_CONFIG)
 include $(ARCH_CONFIG)
 
+# Userland-only exploit mitigations.  SSP is enabled automatically when the
+# selected toolchain provides the required libc support.
+USER_SSP_OK := $(shell printf 'int main(void){volatile char b[32];b[0]=0;return b[0];}' | \
+	$(CC) -x c - -O0 -fstack-protector-strong -o /dev/null >/dev/null 2>&1 && echo yes)
+ifeq ($(USER_SSP_OK),yes)
+CFLAGS += -fstack-protector-strong
+endif
+LDFLAGS += -Wl,-z,relro,-z,now,-z,noexecstack
+
 INSTALLDIR = $(ROOTDIR)/romfs
 
 FS_EXT_ENABLED=n
@@ -99,7 +108,6 @@ dir_y						+= iptables
 ifneq ($(CONFIG_WITHOUT_KERNEL),y)
 dir_$(CONFIG_FIRMWARE_INCLUDE_IPSET)		+= ipset
 endif
-dir_y						+= poptop
 dir_y						+= ebtables
 dir_y						+= iproute2
 dir_y						+= wireless_tools

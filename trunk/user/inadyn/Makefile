@@ -1,5 +1,6 @@
 SRC_NAME = inadyn-2.8.1
 SRC_URL = https://github.com/troglobit/inadyn/releases/download/v2.8.1/inadyn-2.8.1.tar.xz
+SRC_SHA256 = 1185a9fb165bfc5f5b5f66f0dd8a695c9bd78d4b20cd162273eeea77f2d2e685
 THISDIR = $(shell pwd)
 
 all: download_test extract_test config_test
@@ -7,8 +8,9 @@ all: download_test extract_test config_test
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.xz ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.xz $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.xz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.xz" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \

@@ -4,6 +4,11 @@ BIN=$(cd "$(dirname "$0")" && pwd)
 WORK=/tmp/adblock
 PID=/var/run/adblock-dnsmasq.pid
 
+# Serialize with update.sh and stop.sh so a completed pause cannot be
+# overwritten by an update that started earlier.
+exec 8>"/tmp/adblock-state.lock"
+flock -x 8 || exit 1
+
 MIN=$(nvram get adblock_pause_minutes)
 case "$MIN" in ''|*[!0-9]*) MIN=60;; esac
 [ "$MIN" -lt 1 ] && MIN=1

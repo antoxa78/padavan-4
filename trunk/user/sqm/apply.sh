@@ -8,28 +8,20 @@
 BIN=/usr/sbin/sqm
 . "$BIN/common.sh"
 
-LOCK=/tmp/sqm.lock
-if ! mkdir "$LOCK" 2>/dev/null; then
-	# Wait for a concurrent apply (for example the firewall hook) to finish,
-	# then re-read NVRAM so the newest settings win.
-	i=0
-	while [ "$i" -lt 10 ]; do
-		PID=$(cat "$LOCK/pid" 2>/dev/null)
-		if [ -z "$PID" ] || ! kill -0 "$PID" 2>/dev/null; then
-			break
-		fi
-		sleep 1
-		i=$((i + 1))
-	done
-	PID=$(cat "$LOCK/pid" 2>/dev/null)
-	if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
-		exit 0
-	fi
-	rm -rf "$LOCK"
-	mkdir "$LOCK" 2>/dev/null || exit 1
-fi
-echo $$ > "$LOCK/pid"
-trap 'rm -rf "$LOCK"' EXIT
+# Serialize concurrent applies.  The lock is held until this process exits;
+# every invocation reads NVRAM only after acquiring it, so the final apply
+# always reflects the newest settings instead of silently being discarded.
+exec 9>/tmp/sqm.lock
+flock -x 9 || {
+	nvram set sqm_status="error"
+	nvram set sqm_summary="Unable to lock SQM configuration"
+	nvram set sqm_last_error="SQM lock acquisition failed"
+	nvram commit
+	logger -t sqm "failed to acquire apply lock"
+	exit 1
+}
+SQM_LOCK_HELD=1
+export SQM_LOCK_HELD
 
 WAN=""
 RULES=0

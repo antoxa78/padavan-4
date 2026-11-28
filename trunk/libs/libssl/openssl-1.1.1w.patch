@@ -133,4 +133,44 @@ index 27a1b2ec68..7039811323 100644
 +     * 2) GCM > CHACHA, reversed if OPENSSL_PREFER_CHACHA_OVER_GCM is defined
       * 3) AES > rest
       * 4) TLS 1.2 > legacy
-      *
+      *--- a/apps/s_client.c
++++ b/apps/s_client.c
+@@ -565,7 +565,7 @@
+ typedef enum OPTION_choice {
+     OPT_ERR = -1, OPT_EOF = 0, OPT_HELP,
+     OPT_4, OPT_6, OPT_HOST, OPT_PORT, OPT_CONNECT, OPT_BIND, OPT_UNIX,
+-    OPT_XMPPHOST, OPT_VERIFY, OPT_NAMEOPT,
++    OPT_XMPPHOST, OPT_VERIFY, OPT_VERIFY_HOSTNAME, OPT_VERIFY_IP, OPT_NAMEOPT,
+     OPT_CERT, OPT_CRL, OPT_CRL_DOWNLOAD, OPT_SESS_OUT, OPT_SESS_IN,
+     OPT_CERTFORM, OPT_CRLFORM, OPT_VERIFY_RET_ERROR, OPT_VERIFY_QUIET,
+     OPT_BRIEF, OPT_PREXIT, OPT_CRLF, OPT_QUIET, OPT_NBIO,
+@@ -618,6 +618,10 @@
+     {"6", OPT_6, '-', "Use IPv6 only"},
+ #endif
+     {"verify", OPT_VERIFY, 'p', "Turn on peer certificate verification"},
++    {"verify_hostname", OPT_VERIFY_HOSTNAME, 's',
++     "Expected DNS hostname of the peer certificate"},
++    {"verify_ip", OPT_VERIFY_IP, 's',
++     "Expected IP address of the peer certificate"},
+     {"cert", OPT_CERT, '<', "Certificate file to use, PEM format assumed"},
+     {"certform", OPT_CERTFORM, 'F',
+      "Certificate format (PEM or DER) PEM default"},
+@@ -1099,6 +1103,18 @@
+             if (!c_quiet)
+                 BIO_printf(bio_err, "verify depth is %d\n", verify_args.depth);
+             break;
++        case OPT_VERIFY_HOSTNAME:
++            if (!X509_VERIFY_PARAM_set1_host(vpm, opt_arg(), 0))
++                goto opthelp;
++            verify = SSL_VERIFY_PEER;
++            vpmtouched = 1;
++            break;
++        case OPT_VERIFY_IP:
++            if (!X509_VERIFY_PARAM_set1_ip_asc(vpm, opt_arg()))
++                goto opthelp;
++            verify = SSL_VERIFY_PEER;
++            vpmtouched = 1;
++            break;
+         case OPT_CERT:
+             cert_file = opt_arg();
+             break;

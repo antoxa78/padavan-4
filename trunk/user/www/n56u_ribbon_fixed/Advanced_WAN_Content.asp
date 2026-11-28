@@ -20,7 +20,6 @@
 <script type="text/javascript" src="/itoggle.js"></script>
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
-<script type="text/javascript" src="/help_b.js"></script>
 <script>
 var $j = jQuery.noConflict();
 
@@ -248,7 +247,7 @@ function validForm(){
 			return false;
 	}
 
-	if(wan_proto == "pppoe" || wan_proto == "pptp" || wan_proto == "l2tp"){
+	if(wan_proto == "pppoe" || wan_proto == "l2tp"){
 		if(!validate_string(document.form.wan_pppoe_username)
 				|| !validate_string(document.form.wan_pppoe_passwd))
 			return false;
@@ -265,15 +264,6 @@ function validForm(){
 		
 		if(!validate_range(document.form.wan_pppoe_idletime, 0, 86400))
 			return false;
-	}
-	else if(wan_proto == "pptp"){
-		if(!validate_range(document.form.wan_pptp_mtu, 1000, 1476)
-				|| !validate_range(document.form.wan_pptp_mru, 1000, 1500))
-			return false;
-		
-		if(document.form.wan_ppp_peer.value.length > 0)
-			if(!validate_string(document.form.wan_ppp_peer))
-				return false;
 	}
 	else if(wan_proto == "l2tp"){
 		if(!validate_range(document.form.wan_l2tp_mtu, 1000, 1460)
@@ -377,9 +367,8 @@ function change_wan_type(wan_type, flag){
 
 	var is_static = (wan_type == "static") ? 1 : 0;
 	var is_pppoe = (wan_type == "pppoe") ? 1 : 0;
-	var is_pptp = (wan_type == "pptp") ? 1 : 0;
 	var is_l2tp = (wan_type == "l2tp") ? 1 : 0;
-	var is_dhcp = !(is_static||is_pppoe||is_pptp||is_l2tp);
+	var is_dhcp = !(is_static||is_pppoe||is_l2tp);
 	var o_mtu, o_mru;
 
 	if(is_pppoe){
@@ -389,13 +378,6 @@ function change_wan_type(wan_type, flag){
 			o_mtu.value = "1492";
 		if (parseInt(o_mru.value) > 1492)
 			o_mru.value = "1492";
-	}else if(is_pptp){
-		o_mtu = document.form.wan_pptp_mtu;
-		o_mru = document.form.wan_pptp_mru;
-		if (parseInt(o_mtu.value) > 1476)
-			o_mtu.value = "1476";
-		if (parseInt(o_mru.value) > 1500)
-			o_mru.value = "1500";
 	}else if(is_l2tp){
 		o_mtu = document.form.wan_l2tp_mtu;
 		o_mru = document.form.wan_l2tp_mru;
@@ -407,12 +389,12 @@ function change_wan_type(wan_type, flag){
 
 	showhide_div("row_wan_poller", is_dhcp);
 	showhide_div("row_pppoe_dhcp", is_pppoe);
-	showhide_div("row_dhcp_toggle", is_pppoe||is_pptp||is_l2tp);
+	showhide_div("row_dhcp_toggle", is_pppoe||is_l2tp);
 	showhide_div("row_dns_toggle", !is_static);
-	showhide_div("tbl_vpn_control", is_pppoe||is_pptp||is_l2tp);
+	showhide_div("tbl_vpn_control", is_pppoe||is_l2tp);
 	showhide_div("row_auth_type", is_static||is_dhcp);
 
-	if(is_pppoe||is_pptp||is_l2tp){
+	if(is_pppoe||is_l2tp){
 		$("dhcp_sect_desc").innerHTML = "<#WAN_MAN_desc#>";
 		$("dhcp_auto_desc").innerHTML = "<#WAN_MAN_DHCP#>";
 		
@@ -421,15 +403,13 @@ function change_wan_type(wan_type, flag){
 			dhcp_sect = 0;
 		showhide_div("tbl_dhcp_sect", dhcp_sect);
 		
-		showhide_div("row_ppp_peer", is_pptp||is_l2tp);
-		showhide_div("row_ppp_mppe", is_pptp||is_l2tp);
+		showhide_div("row_ppp_peer", is_l2tp);
+		showhide_div("row_ppp_mppe", is_l2tp);
 		showhide_div("row_pppoe_svc", is_pppoe);
 		showhide_div("row_pppoe_it", is_pppoe);
 		showhide_div("row_pppoe_ac", is_pppoe);
 		showhide_div("row_pppoe_mtu", is_pppoe);
 		showhide_div("row_pppoe_mru", is_pppoe);
-		showhide_div("row_pptp_mtu", is_pptp);
-		showhide_div("row_pptp_mru", is_pptp);
 		showhide_div("row_l2tp_mtu", is_l2tp);
 		showhide_div("row_l2tp_mru", is_l2tp);
 		showhide_div("row_l2tp_cli", is_l2tp&&found_app_l2tp());
@@ -529,7 +509,7 @@ function change_wan_dns_auto(use_auto){
 }
 
 function change_wan_dhcp_enable(wan_type){
-	if (wan_type == "pppoe" || wan_type == "pptp" || wan_type == "l2tp"){
+	if (wan_type == "pppoe" || wan_type == "l2tp"){
 		var dhcp_auto = original_wan_dhcp_auto;
 		inputRCtrl2(document.form.x_DHCPClient, !dhcp_auto);
 		$j('#x_DHCPClient_on_of').iState(dhcp_auto);
@@ -674,7 +654,7 @@ function click_untag_lan(o,lp) {
 function AuthSelection(auth){
 	var wan_type = document.form.wan_proto.value;
 
-	if(wan_type == "pppoe" || wan_type == "pptp" || wan_type == "l2tp"){
+	if(wan_type == "pppoe" || wan_type == "l2tp"){
 		showhide_div("row_auth_user", 0);
 		showhide_div("row_auth_pass", 0);
 		showhide_div("row_auth_host", 0);
@@ -809,7 +789,7 @@ function markGroupMDHCP(o, c, b) {
 			return false;
 		}else if (document.form.pppoemwan_mac_x_0.value==""){
 			alert("<#JS_fieldblank#>");
-			document.form.pppoemwan_mac_x.focus();
+			document.form.pppoemwan_mac_x_0.focus();
 			document.form.pppoemwan_mac_x_0.select();
 			return false;
 		}else if(document.form.pppoemwan_ip_x_0.value==""){
@@ -829,7 +809,7 @@ function markGroupMDHCP(o, c, b) {
 					document.form.pppoemwan_mac_x_0.select();
 					return false;
 				}
-				if(document.form.pppoemwan_ip_x_0.value.value==m_dhcp[i][1]) {
+				if(document.form.pppoemwan_ip_x_0.value==m_dhcp[i][1]) {
 					alert('<#JS_duplicate#>' + ' (' + m_dhcp[i][1] + ')' );
 					document.form.pppoemwan_ip_x_0.focus();
 					document.form.pppoemwan_ip_x_0.select();
@@ -974,7 +954,6 @@ function simplyMAC(fullMAC){
                                                     <option value="static" <% nvram_match_x("", "wan_proto", "static", "selected"); %>>IPoE: <#BOP_ctype_title5#></option>
                                                     <option value="dhcp" <% nvram_match_x("", "wan_proto", "dhcp", "selected"); %>>IPoE: <#BOP_ctype_title1#></option>
                                                     <option value="pppoe" <% nvram_match_x("", "wan_proto", "pppoe", "selected"); %>>PPPoE</option>
-                                                    <option value="pptp" <% nvram_match_x("", "wan_proto", "pptp", "selected"); %>>PPTP</option>
                                                     <option value="l2tp" <% nvram_match_x("", "wan_proto", "l2tp", "selected"); %>>L2TP</option>
                                                 </select>
                                             </td>
@@ -1210,7 +1189,7 @@ function simplyMAC(fullMAC){
                                                 <input type="text" maxlength="24" class="span12" size="20" name="pppoemwan_interface_x_0"   value="<% nvram_get_x("", "pppoemwan_interface_x_0"); %>" onKeyPress="return is_string(this,event);"/>
                                             </td>
                                             <td width="5%">
-                                                <button class="btn" style="max-width: 219px" type="submit" onclick="markGroupMDHCP(this, 64, ' Add ');" name="ManualDHCPList2" value="<#CTL_add#>" size="12"><i class="icon icon-plus"></i></button>
+                                                <button class="btn" style="max-width: 219px" type="submit" onclick="return markGroupMDHCP(this, 64, ' Add ');" name="ManualDHCPList2" value="<#CTL_add#>" size="12"><i class="icon icon-plus"></i></button>
                                             </td>
                                         </tr>
                                         <tr id="row_static_body" style="display:none">
@@ -1282,20 +1261,6 @@ function simplyMAC(fullMAC){
                                             <td>
                                                 <input type="text" maxlength="4" size="5" name="wan_pppoe_mru" class="input" value="<% nvram_get_x("", "wan_pppoe_mru"); %>" onkeypress="return is_number(this,event);"/>
                                                 &nbsp;<span style="color:#888;">[1000..1492]</span>
-                                            </td>
-                                        </tr>
-                                        <tr id="row_pptp_mtu" style="display:none">
-                                            <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,7,7);"><#PPPConnection_x_PPPoEMTU_itemname#></a></th>
-                                            <td>
-                                                <input type="text" maxlength="4" size="5" name="wan_pptp_mtu" class="input" value="<% nvram_get_x("", "wan_pptp_mtu"); %>" onkeypress="return is_number(this,event);"/>
-                                                &nbsp;<span style="color:#888;">[1000..1476]</span>
-                                            </td>
-                                        </tr>
-                                        <tr id="row_pptp_mru" style="display:none">
-                                            <th><a class="help_tooltip" href="javascript:void(0);" onmouseover="openTooltip(this,7,8);"><#PPPConnection_x_PPPoEMRU_itemname#></a></th>
-                                            <td>
-                                                <input type="text" maxlength="4" size="5" name="wan_pptp_mru" class="input" value="<% nvram_get_x("", "wan_pptp_mru"); %>" onkeypress="return is_number(this,event);"/>
-                                                &nbsp;<span style="color:#888;">[1000..1500]</span>
                                             </td>
                                         </tr>
                                         <tr id="row_l2tp_mtu" style="display:none">

@@ -236,8 +236,10 @@ int ssl_server_init(char* ca_file, char *crt_file, char *key_file, char *dhp_fil
 	}
 
 	ssl_options = SSL_OP_ALL | SSL_OP_NO_COMPRESSION | SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3 |
+			SSL_OP_NO_TLSv1 | SSL_OP_NO_TLSv1_1 |
 			SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION;
 
+	SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_2_VERSION);
 	SSL_CTX_set_options(ssl_ctx, ssl_options);
 	SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_NONE, NULL);
 

@@ -376,8 +376,7 @@ function on_ttyd_link(){
                                             <td align="left">
                                                 <span class="caption-bold">Bits:</span>
                                                 <select id="https_gen_rb" class="input" style="width: 108px;">
-                                                    <option value="1024">RSA 1024 (*)</option>
-                                                    <option value="2048">RSA 2048</option>
+                                                    <option value="2048">RSA 2048 (*)</option>
                                                     <option value="4096">RSA 4096</option>
                                                     <option value="prime256v1">EC P-256</option>
                                                     <option value="secp384r1">EC P-384</option>

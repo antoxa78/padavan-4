@@ -168,6 +168,11 @@ LDFLAGS	+= -Wl,-E
 LIBS	+= -ldl
 endif
 
+# Build the pppd executable as PIE.  The loadable plugins are built in the
+# plugins subdirectory and remain shared objects.
+CFLAGS	+= -fPIE
+LDFLAGS	+= -pie
+
 ifdef FILTER
 ifneq ($(wildcard /usr/include/pcap-bpf.h),)
 LIBS    += -lpcap

@@ -1052,6 +1052,7 @@ int
 start_udhcpc_lan(char *lan_ifname)
 {
 	char *lan_hostname = get_our_hostname();
+	char hostname_opt[64];
 	char *dhcp_argv[] = {
 		"/sbin/udhcpc",
 		"-i", lan_ifname,
@@ -1059,11 +1060,12 @@ start_udhcpc_lan(char *lan_ifname)
 		"-p", "/var/run/udhcpc_lan.pid",
 		"-t4",
 		"-T4",
-		"-d", /* Background after run (new patch for udhcpc) */
-		"-H", lan_hostname,
+		"-b",
+		"-x", hostname_opt,
 		NULL
 	};
 	
+	snprintf(hostname_opt, sizeof(hostname_opt), "hostname:%s", lan_hostname);
 	logmessage("DHCP LAN Client", "starting on %s ...", lan_ifname);
 	
 	return _eval(dhcp_argv, NULL, 0, NULL);

@@ -49,8 +49,13 @@ function initial(){
 	show_menu(4, -1, 0);
 	show_footer();
 
-	if (!found_app_ovpn())
-		document.form.vpnc_type.remove(2);
+	if (!found_app_ovpn()) {
+		var o_type = document.form.vpnc_type;
+		for (var i = o_type.options.length - 1; i >= 0; i--) {
+			if (o_type.options[i].value == "2")
+				o_type.remove(i);
+		}
+	}
 	else
 	if (!support_ipv6() || ip6_service == ''){
 		var o = document.form.vpnc_ov_prot;
@@ -369,7 +374,6 @@ function getHash(){
                                     <th width="50%"><#VPNC_Type#></th>
                                     <td>
                                         <select name="vpnc_type" class="input" onchange="change_vpnc_type();">
-                                            <option value="0" <% nvram_match_x("", "vpnc_type", "0","selected"); %>>PPTP</option>
                                             <option value="1" <% nvram_match_x("", "vpnc_type", "1","selected"); %>>L2TP (w/o IPSec)</option>
                                             <option value="2" <% nvram_match_x("", "vpnc_type", "2","selected"); %>>OpenVPN</option>
                                         </select>

@@ -83,7 +83,7 @@ function GetTree(layer_order, v){
 	if(layer_order == "0"){
 		this.FromObject = layer_order;
 		$('d'+layer_order).innerHTML = '<span class="FdWait">. . . . . . . . . .</span>';
-		setTimeout('get_layer_items("'+layer_order+'", "gettree")', 1);
+		setTimeout(function(){ get_layer_items(layer_order, "gettree"); }, 1);
 		
 		return;
 	}
@@ -95,7 +95,7 @@ function GetTree(layer_order, v){
 		this.FromObject = layer_order;
 		
 		$('e'+layer_order).innerHTML = '<img src="/images/Tree/folder_wait.gif">';
-		setTimeout('get_layer_items("'+layer_order+'", "gettree")', 1);
+		setTimeout(function(){ get_layer_items(layer_order, "gettree"); }, 1);
 	}
 	else if($('a'+layer_order).className == "FdOpen"){
 		$('a'+layer_order).className = "FdClose";

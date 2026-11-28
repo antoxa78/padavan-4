@@ -8,7 +8,7 @@ BINDIR = $(DESTDIR)/sbin
 MANDIR = $(DESTDIR)/share/man/man8
 LIBDIR = $(DESTDIR)/lib/pppd/$(VERSION)
 
-SUBDIRS := rp-pppoe pppol2tp pptp
+SUBDIRS := rp-pppoe pppol2tp
 # Uncomment the next line to include the radius authentication plugin
 #SUBDIRS += pppoatm
 #SUBDIRS += radius

@@ -103,9 +103,11 @@ typedef u_int8_t u8;
 #define EVM_RESTART_WIREGUARD		    (1ULL << 62)
 #define EVM_RESTART_SQM		    (1ULL << 63)
 
-#define EVM_RESTART_REBOOT		(1ULL << 64)
+/* Use reserved bits within the 64-bit event mask; shifting by 64 or more is
+ * undefined and previously evaluated to zero. */
+#define EVM_RESTART_REBOOT		(1ULL << 54)
 
-#define EVM_BLOCK_UNSAFE		(1ULL << 65) /* special case */
+#define EVM_BLOCK_UNSAFE		(1ULL << 55) /* special case */
 
 
 #define EVT_RESTART_FIREWALL		1

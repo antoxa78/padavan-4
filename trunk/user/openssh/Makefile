@@ -1,5 +1,6 @@
-SRC_NAME=openssh-8.1p1
-SRC_URL=https://ftp.usa.openbsd.org/pub/OpenBSD/OpenSSH/portable/$(SRC_NAME).tar.gz
+SRC_NAME=openssh-9.9p2
+SRC_URL=https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/$(SRC_NAME).tar.gz
+SRC_SHA256=91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673
 
 CFLAGS += -ffunction-sections -fdata-sections
 LDFLAGS += -Wl,--gc-sections
@@ -11,8 +12,9 @@ all: download_test extract_test config_test
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.gz ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.gz $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.gz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.gz" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
@@ -33,6 +35,7 @@ configure:
 	LD="$(CC)" \
 	./configure \
 		--prefix=/usr \
+		--with-pie \
 		--sysconfdir=/etc/storage/openssh \
 		--libexecdir=/usr/libexec \
 		--with-pid-dir=/var/run \
@@ -64,12 +67,13 @@ clean:
 romfs:
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_OPENSSH),y)
 	mkdir -p $(INSTALLDIR)/etc_ro/ssh
+	mkdir -p $(INSTALLDIR)/usr/libexec
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/moduli /etc_ro/ssh/moduli
-	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/libssh.so /lib/libssh.so
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/scp /usr/bin/scp
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/ssh /usr/bin/ssh
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/ssh-keygen /usr/bin/ssh-keygen
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/sshd /usr/sbin/sshd
+	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/sshd-session /usr/libexec/sshd-session
 	$(ROMFSINST) -p +x /usr/bin/sshd.sh
 endif
 	mkdir -p $(INSTALLDIR)/usr/libexec

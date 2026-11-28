@@ -201,6 +201,11 @@ function rescan(){
 	wds_scan();
 }
 
+function escapeHtml(s) {
+	return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function showLANIPList(){
 	var code = "";
 	var show_name = "";
@@ -218,7 +223,7 @@ function showLANIPList(){
 				show_name = wds_aplist[i][0];
 			
 			if(wds_aplist[i][1] && wds_aplist[i][1].length > 0){
-				code += '<a href="javascript:void(0)"><div onclick="setClientIP('+i+');"><strong>'+show_name+'</strong>';
+				code += '<a href="javascript:void(0)"><div onclick="setClientIP('+i+');"><strong>'+escapeHtml(show_name)+'</strong>';
 				code += ' ['+wds_aplist[i][1]+']';
 				code += ', Ch.'+wds_aplist[i][2];
 				code += ', '+wds_aplist[i][3]+'%';

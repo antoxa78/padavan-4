@@ -244,8 +244,6 @@ get_wan_proto(int unit)
 
 	if (strcmp(proto, "pppoe") == 0)
 		return IPV4_WAN_PROTO_PPPOE;
-	if (strcmp(proto, "pptp") == 0)
-		return IPV4_WAN_PROTO_PPTP;
 	if (strcmp(proto, "l2tp") == 0)
 		return IPV4_WAN_PROTO_L2TP;
 	if (strcmp(proto, "dhcp") == 0)

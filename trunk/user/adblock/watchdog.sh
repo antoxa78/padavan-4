@@ -24,6 +24,12 @@ if [ "$(nvram get adblock_enable)" = "0" ]; then
     exit 0
 fi
 
+# The AP uplink can come up after Adblock starts.  Follow the live gateway
+# without restarting the resolver when the upstream changes.
+if [ "$(nvram get sw_mode)" = "3" ] && [ -x "$BIN/upstream.sh" ]; then
+    "$BIN/upstream.sh" --sync >/dev/null 2>&1
+fi
+
 # Pause handling must run before the list-repair checks below, because a
 # paused resolver intentionally has empty hosts files.
 PAUSE_UNTIL=$(nvram get adblock_pause_until)

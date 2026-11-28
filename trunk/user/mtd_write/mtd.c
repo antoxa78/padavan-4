@@ -779,15 +779,30 @@ static void usage(void)
 
 static void do_reboot(void)
 {
+	int fd;
+
 	fprintf(stderr, "Rebooting ...\n");
 	fflush(stderr);
 
-	/* try regular reboot method first */
-	system("/sbin/reboot");
+	sync();
+
+	/* The live rootfs has just been overwritten.  Executing /sbin/reboot
+	 * from it can hang or crash, and the old code never reached the syscall
+	 * fallback because system() does not return.  Use the kernel directly
+	 * first, then the raw reboot syscall. */
+	fd = open("/proc/sysrq-trigger", O_WRONLY);
+	if (fd >= 0) {
+		(void) write(fd, "b", 1);
+		close(fd);
+		sleep(2);
+	}
+
+	syscall(SYS_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
+		LINUX_REBOOT_CMD_RESTART, NULL);
 	sleep(2);
 
-	/* if we're still alive at this point, force the kernel to reboot */
-	syscall(SYS_reboot,LINUX_REBOOT_MAGIC1,LINUX_REBOOT_MAGIC2,LINUX_REBOOT_CMD_RESTART,NULL);
+	/* Last resort; only reached if both kernel reboot paths failed. */
+	system("/sbin/reboot");
 }
 
 int main (int argc, char **argv)

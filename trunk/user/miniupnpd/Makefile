@@ -9,6 +9,10 @@ ENABLE_IPV6:=0
 
 IPTABLESPATH=$(ROOTDIR)/user/iptables/$(IPT_VERSION)
 
+CFLAGS += -fPIE
+LDFLAGS += -pie
+export CFLAGS LDFLAGS
+
 all:
 	cd $(SRC_NAME) && ./genconfig.sh
 	$(MAKE) -f Makefile.linux -C $(SRC_NAME) IPTABLESPATH=$(IPTABLESPATH) ENABLE_IPV6=$(ENABLE_IPV6)

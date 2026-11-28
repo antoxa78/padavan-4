@@ -15,6 +15,12 @@ include $(ARCH_CONFIG)
 
 CFLAGS  += -ffunction-sections -fdata-sections
 LDFLAGS += -Wl,--gc-sections
+LIB_SSP_OK := $(shell printf 'int main(void){volatile char b[32];b[0]=0;return b[0];}' | \
+	$(CC) -x c - -O0 -fstack-protector-strong -o /dev/null >/dev/null 2>&1 && echo yes)
+ifeq ($(LIB_SSP_OK),yes)
+CFLAGS += -fstack-protector-strong
+endif
+LDFLAGS += -Wl,-z,relro,-z,now,-z,noexecstack
 
 DESTDIR=$(ROOTDIR)/stage
 

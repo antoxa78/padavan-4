@@ -91,7 +91,7 @@ function sendWakeUp(mac, $button)
 		return;
 	}
 
-	$j.getJSON('/wol_action.asp', {dstmac: mac})
+	$j.post('/wol_action.asp', {dstmac: mac}, null, 'json')
 		.done(function(response){
 			var respMac = (response != null && typeof response === 'object' && "wol_mac" in response)
 			              ? normalizeMac(response.wol_mac)

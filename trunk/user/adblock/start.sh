@@ -20,7 +20,7 @@ rm -f "$DIR/start.sh" "$DIR/update.sh" "$DIR/watchdog.sh" "$DIR/restart.sh" "$DI
 [ -f "$DIR/doh.conf" ] || : > "$DIR/doh.conf"
 
 # dnsmasq 2.93 in this build ignores plain server= lines; migrate old configs
-# to the resolv-file form and always generate the upstream file.
+# to the resolv-file form.  The file itself is generated in AP mode below.
 if [ -f "$DIR/dnsmasq.conf" ]; then
     sed -i '/^server=/d; /^no-resolv$/d' "$DIR/dnsmasq.conf"
     grep -q '^resolv-file=' "$DIR/dnsmasq.conf" || \
@@ -28,14 +28,6 @@ if [ -f "$DIR/dnsmasq.conf" ]; then
     grep -q '^conf-file=.*/options\.conf' "$DIR/dnsmasq.conf" || \
         echo "conf-file=$DIR/options.conf" >> "$DIR/dnsmasq.conf"
 fi
-
-# AP mode: use the main router (default gateway) as the upstream resolver.
-LANIP=$(ip -4 addr show br0 2>/dev/null | awk '/inet / {sub(/\/.*/,"",$2); print $2; exit}')
-[ -z "$LANIP" ] && LANIP=$(nvram get lan_ipaddr)
-GW=$(ip route 2>/dev/null | awk '/^default / {print $3; exit}')
-[ -z "$GW" ] && GW=$(awk -v lan="$LANIP" '/^nameserver/ && $2 != lan && $2 !~ /^127\./ {print $2; exit}' /etc/resolv.conf 2>/dev/null)
-[ -z "$GW" ] && GW=192.168.31.1
-echo "nameserver $GW" > "$DIR/resolv.conf"
 
 # Action scripts used by the web UI.  Copy to a temporary name and rename so a
 # script that is currently executing is never truncated underneath itself.
@@ -114,6 +106,12 @@ if [ -f "$WORK/update.lock" ] && kill -0 "$(cat "$WORK/update.lock")" 2>/dev/nul
     exit 0
 fi
 START_LOCK=$WORK/start.lock
+# The PID file is for status compatibility; flock makes acquisition atomic.
+exec 6>"$WORK/start.flock"
+flock -n 6 || exit 0
+if [ -f "$WORK/update.lock" ] && kill -0 "$(cat "$WORK/update.lock")" 2>/dev/null; then
+    exit 0
+fi
 if [ -f "$START_LOCK" ] && kill -0 "$(cat "$START_LOCK")" 2>/dev/null; then
     exit 0
 fi
@@ -162,9 +160,6 @@ chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
 
 write_cron() {
     mkdir -p /etc/storage/cron/crontabs
-    TMP=/tmp/adblock-cron
-    [ -f /etc/storage/cron/crontabs/admin ] && grep -v -E 'adblock|watchdog\.sh' /etc/storage/cron/crontabs/admin > "$TMP"
-
     HOUR=$(nvram get adblock_update_hour)
     MIN=$(nvram get adblock_update_min)
     [ -z "$HOUR" ] && HOUR=4
@@ -182,19 +177,38 @@ write_cron() {
     H6C=$(((HOUR + 12) % 24))
     H6D=$(((HOUR + 18) % 24))
 
-    {
-        cat "$TMP" 2>/dev/null
-        echo "* * * * * $BIN/watchdog.sh"
-        case "$(nvram get adblock_interval)" in
-            weekly) echo "$MIN $HOUR * * 0 $BIN/update.sh";;
-            12h)    echo "$MIN $HOUR,$H12 * * * $BIN/update.sh";;
-            6h)     echo "$MIN $HOUR,$H6B,$H6C,$H6D * * * $BIN/update.sh";;
-            off)    ;;
-            *)      echo "$MIN $HOUR * * * $BIN/update.sh";;
-        esac
-    } > /etc/storage/cron/crontabs/admin
-    rm -f "$TMP"
-    chmod 600 /etc/storage/cron/crontabs/admin
+    # Serialize with stop.sh and the reboot scheduler; both edit this crontab.
+    (
+        flock -x 9
+        TMP="/tmp/adblock-cron.$$"
+        CRON=/etc/storage/cron/crontabs/admin
+        if [ -f "$CRON" ]; then
+            awk '
+                /^# adblock-managed-begin$/ { skip = 1; next }
+                /^# adblock-managed-end$/ { skip = 0; next }
+                skip { next }
+                $6 ~ /^\/usr\/sbin\/adblock\/(watchdog|update)\.sh$/ { next }
+                { print }
+            ' "$CRON" > "$TMP"
+        else
+            : > "$TMP"
+        fi
+        {
+            cat "$TMP"
+            echo "# adblock-managed-begin"
+            echo "* * * * * $BIN/watchdog.sh"
+            case "$(nvram get adblock_interval)" in
+                weekly) echo "$MIN $HOUR * * 0 $BIN/update.sh";;
+                12h)    echo "$MIN $HOUR,$H12 * * * $BIN/update.sh";;
+                6h)     echo "$MIN $HOUR,$H6B,$H6C,$H6D * * * $BIN/update.sh";;
+                off)    ;;
+                *)      echo "$MIN $HOUR * * * $BIN/update.sh";;
+            esac
+            echo "# adblock-managed-end"
+        } > "$CRON"
+        rm -f "$TMP"
+        chmod 600 "$CRON"
+    ) 9>"/tmp/adblock-cron.lock"
     # BusyBox crond rescans when the crontab directory mtime changes.
     touch /etc/storage/cron/crontabs
     pidof crond >/dev/null 2>&1 || crond -c /etc/storage/cron/crontabs
@@ -226,6 +240,9 @@ if [ "$SW_MODE" = "3" ]; then
     # AP mode: separate resolver + DNS redirects.
     # Do not bounce a healthy resolver just because settings were saved; the
     # active blocklist is only replaced by update.sh.
+    if ! "$BIN/upstream.sh" --write >/dev/null; then
+        logger -t adblock "could not update the upstream DNS file"
+    fi
     NEED_RESTART=1
     if [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null && \
             { [ -s "$WORK/hosts.v4" ] || [ "$PAUSED" = "1" ]; }; then

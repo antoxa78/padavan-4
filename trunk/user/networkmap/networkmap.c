@@ -315,6 +315,8 @@ lookup_client(unsigned int ip_addr)
 	return item;
 }
 
+static void fixup_hostname(NET_CLIENT *pnet_client);
+
 static void
 lookup_static_dhcp_list(struct in_addr *dst_ip, NET_CLIENT* pnet_client)
 {
@@ -338,6 +340,7 @@ lookup_static_dhcp_list(struct in_addr *dst_ip, NET_CLIENT* pnet_client)
 		if (src_ip.s_addr == dst_ip->s_addr && is_valid_hostname(sname)) {
 			strncpy(pnet_client->device_name, sname, 18);
 			pnet_client->device_name[18] = 0;
+			fixup_hostname(pnet_client);
 			break;
 		}
 	}
@@ -351,8 +354,14 @@ fixup_hostname(NET_CLIENT* pnet_client)
 	char *p = hname;
 
 	for (i = 0; i < 18; i++) {
-		if (*p < 0x20)
-			*p = 0x0;
+		unsigned char c = (unsigned char)*p;
+
+		/* Device names are rendered by the web UI.  Keep HTML/JS
+		 * metacharacters out of the data rather than relying on every
+		 * page to escape them. */
+		if (c < 0x20 || c == '<' || c == '>' || c == '"' ||
+		    c == '\'' || c == '&' || c == '\\')
+			*p = '_';
 		p++;
 	}
 

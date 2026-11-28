@@ -1,5 +1,6 @@
-SRC_NAME=curl-7.75.0
-SRC_URL=https://github.com/curl/curl/releases/download/curl-7_75_0/curl-7.75.0.tar.xz
+SRC_NAME=curl-8.16.0
+SRC_URL=https://curl.se/download/curl-8.16.0.tar.xz
+SRC_SHA256=40c8cddbcb6cc6251c03dea423a472a6cea4037be654ba5cf5dec6eb2d22ff1d
 
 LDFLAGS += -Wl,-rpath-link=$(STAGEDIR)/lib
 
@@ -8,8 +9,9 @@ all: download_test extract_test config_test
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.xz ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.xz $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.xz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.xz" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
@@ -46,17 +48,15 @@ configure:
 		--disable-debug \
 		--disable-curldebug \
 		--disable-manual \
+		--disable-docs \
 		--disable-verbose \
 		--disable-tls-srp \
 		--disable-libcurl-option \
 		--disable-threaded-resolver \
-		--without-gnutls \
 		--without-ca-bundle \
-		--without-libidn \
+		--without-libidn2 \
+		--without-libpsl \
 		--without-libssh2 \
-		--without-krb4 \
-		--without-nss \
-		--with-random=/dev/urandom \
 		--with-zlib=$(STAGEDIR) \
 		--with-ssl=$(STAGEDIR) \
 		--host=$(HOST_TARGET) \
@@ -70,6 +70,7 @@ clean:
 	rm -f config_done
 
 install:
+	rm -f $(DESTDIR)/lib/libcurl.so*
 	$(MAKE) -C $(SRC_NAME) install DESTDIR=""
 
 romfs:

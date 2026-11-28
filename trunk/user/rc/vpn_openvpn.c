@@ -1023,7 +1023,7 @@ ovpn_server_expcli_main(int argc, char **argv)
 		return 1;
 	}
 
-	rsa_bits = "1024";
+	rsa_bits = "2048";
 	if (argc > 2)
 		rsa_bits = argv[2];
 

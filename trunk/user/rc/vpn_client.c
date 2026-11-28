@@ -83,6 +83,10 @@ start_vpn_client(void)
 	if (i_type == 2)
 		return start_openvpn_client();
 #endif
+	if (i_type != 1) {
+		logmessage(VPNC_LOG_NAME, "Unsupported VPN client type: %d", i_type);
+		return 1;
+	}
 	vpnc_opt = VPN_CLIENT_PPPD_OPTIONS;
 
 	mkdir("/tmp/ppp", 0777);
@@ -121,14 +125,6 @@ start_vpn_client(void)
 		fprintf(fp, "refuse-mschap-v2\n");
 	}
 
-	if (i_type != 1) {
-		fprintf(fp, "plugin pptp.so\n");
-		fprintf(fp, "pptp_server '%s'\n", vpnc_peer);
-		fprintf(fp, "route_rdgw %d\n", (nvram_match("vpnc_dgw", "1")) ? 2 : 0);
-		fprintf(fp, "persist\n");
-		fprintf(fp, "linkname %s\n", VPNC_PPP_LINK_NAME);
-	}
-
 	fprintf(fp, "mtu %d\n", nvram_safe_get_int("vpnc_mtu", 1450, 1000, 1460));
 	fprintf(fp, "mru %d\n", nvram_safe_get_int("vpnc_mru", 1450, 1000, 1460));
 
@@ -141,7 +137,7 @@ start_vpn_client(void)
 
 	fprintf(fp, "default-asyncmap\n");
 
-	/* looks like pptp also likes them */
+	/* L2TP also likes them */
 	fprintf(fp, "nopcomp noaccomp\n");
 
 	/* ccp should still be enabled - mppe/mppc requires this */
@@ -189,19 +185,10 @@ start_vpn_client(void)
 
 	chmod(vpnc_opt, 0600);
 
-	if (i_type == 1)
-	{
-		nvram_set_int_temp("l2tp_cli_t", 1);
-		
-		if (safe_start_xl2tpd() != 0)
-			control_xl2tpd("c", "VPNC");
-	}
-	else
-	{
-		nvram_set_int_temp("l2tp_cli_t", 0);
-		
-		return eval("/usr/sbin/pppd", "file", vpnc_opt);
-	}
+	nvram_set_int_temp("l2tp_cli_t", 1);
+
+	if (safe_start_xl2tpd() != 0)
+		control_xl2tpd("c", "VPNC");
 
 	return 0;
 }

@@ -1,6 +1,6 @@
 SRC_NAME=iptables-1.8.7
 
-CFLAGS  += -ffunction-sections -fdata-sections
+CFLAGS  += -ffunction-sections -fdata-sections -fPIC
 LDFLAGS += -Wl,--gc-sections
 
 THISDIR = $(shell pwd)

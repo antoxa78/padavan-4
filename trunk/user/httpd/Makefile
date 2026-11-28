@@ -10,8 +10,9 @@ include $(SHDIR)/cflags.mk
 
 CFLAGS += -Wall -I. -I$(SHDIR) -I$(SHDIR)/include
 CFLAGS += -I$(USERDIR)/wireless_tools
+CFLAGS += -fPIE
 
-LDFLAGS += -L. -lm
+LDFLAGS += -pie -L. -lm
 LDFLAGS += -L$(SHDIR) -lshared
 LDFLAGS += -L$(USERDIR)/wireless_tools -liw
 ifeq ($(STORAGE_ENABLED),y)

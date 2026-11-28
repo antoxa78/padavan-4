@@ -5,8 +5,11 @@ WORK=/tmp/adblock
 SOURCES=$DIR/sources.conf
 PID=/var/run/adblock-dnsmasq.pid
 LOCK=$WORK/update.lock
+MUTATION_LOCK=/tmp/adblock-mutation.lock
+STATE_LOCK=/tmp/adblock-state.lock
 LOG=/tmp/adblock-update.log
 QLOG=/tmp/adblock-queries.log
+CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
 mkdir -p "$WORK"
 exec >> "$LOG" 2>&1
@@ -24,11 +27,28 @@ echo "=== $START_TS update start ==="
 echo $$ > "$LOCK"
 trap 'rm -f "$LOCK"' EXIT
 
+# Only one mutation operation (update or allow) may run at a time.  The PID
+# files above remain for UI/status compatibility; this lock closes their
+# check-then-write race.
+exec 7>"$MUTATION_LOCK"
+if ! flock -n 7; then
+    echo "=== update skipped: another mutation is running ==="
+    logger -t adblock "update skipped: another mutation is running"
+    exit 1
+fi
+
 # Our update lock is held; abort if an allow action is applying its change.
 if [ -f "$WORK/allow.lock" ] && kill -0 "$(cat "$WORK/allow.lock")" 2>/dev/null; then
     echo "=== update skipped: allow in progress ==="
     logger -t adblock "update skipped: allow in progress"
     exit 1
+fi
+
+if [ "$(nvram get adblock_enable)" = "0" ]; then
+    echo "=== update skipped: adblock is disabled ==="
+    logger -t adblock "update skipped: disabled"
+    "$BIN/stop.sh" >/dev/null 2>&1
+    exit 0
 fi
 
 # A paused adblock must not be rebuilt by a scheduled update.
@@ -118,6 +138,12 @@ fail_update() {
 if ! wait_for_clock; then
     fail_update "update failed: system clock is not set"
 fi
+if [ ! -s "$CA_BUNDLE" ]; then
+    fail_update "update failed: CA certificate bundle is missing"
+fi
+if ! command -v curl >/dev/null 2>&1; then
+    fail_update "update failed: curl is not installed"
+fi
 nvram set adblock_progress="starting"
 
 # Snapshot the configuration for this run.  Settings saved while the update is
@@ -158,15 +184,25 @@ while IFS= read -r url; do
     nvram set adblock_progress="$N/$TOTAL sources"
     SRC_TIME=""
     # Cap each download at 50 MiB so one bad source cannot fill /tmp.
-    # BusyBox 1.24 wget has no -S/header dump, so timestamps come from the
-    # GitHub API instead of Last-Modified.
-    if ( ulimit -f 102400 2>/dev/null; wget -T 30 -O "$WORK/src.$N" "$url" ); then
+    # Use curl with an explicit CA bundle and reject non-HTTPS redirects;
+    # BusyBox wget 1.24 does not authenticate HTTPS servers.
+    if (
+            ulimit -f 102400 2>/dev/null
+            curl --fail --silent --show-error --location --max-redirs 5 \
+                --proto '=https' --proto-redir '=https' --tlsv1.2 \
+                --cacert "$CA_BUNDLE" --max-time 60 \
+                --output "$WORK/src.$N" "$url"
+        ); then
         if [ -z "$SRC_TIME" ]; then
             case "$url" in
                 https://raw.githubusercontent.com/*)
                     API=$(github_api_url "$url" 2>/dev/null)
-                    if [ -n "$API" ] && wget -q -T 10 -U "adblock-router" \
-                            -O "$WORK/github.json" "$API" 2>/dev/null; then
+                    if [ -n "$API" ] && curl --fail --silent --show-error \
+                            --location --max-redirs 3 --proto '=https' \
+                            --proto-redir '=https' --tlsv1.2 \
+                            --cacert "$CA_BUNDLE" --max-time 10 \
+                            --user-agent "adblock-router" \
+                            --output "$WORK/github.json" "$API" 2>/dev/null; then
                         GH_DATE=$(sed -n 's/.*"date"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
                             "$WORK/github.json" | head -1)
                         SRC_TIME=$(utc_iso_to_local "$GH_DATE" 2>/dev/null)
@@ -295,13 +331,38 @@ if [ "$GZ_SIZE" -gt 4000000 ]; then
     fail_update "update rejected: gzip is too large"
 fi
 
-# If the user paused while this update was running, discard the new lists and
-# leave the live files empty.  The persisted gzip stays untouched.
+# Serialize the final state transition with pause.sh and stop.sh.  Whichever
+# action gets the lock last is the state the user sees.
+exec 8>"$STATE_LOCK"
+flock -x 8 || fail_update "update failed: state lock error"
+
+if [ "$(nvram get adblock_enable)" = "0" ]; then
+    echo "=== update stopped: adblock was disabled during apply ==="
+    rm -f "$WORK/hosts.v4.new" "$WORK/hosts.v6.new" "$WORK/hosts.gz.new"
+    nvram set adblock_phase=disabled
+    nvram set adblock_progress=""
+    nvram set adblock_status="disabled"
+    nvram commit
+    exit 0
+fi
+
+# If the user paused while this update was running, discard the new lists.
+# Pause and update share STATE_LOCK, so no pause can slip between this check
+# and the DNS reload below.
 PAUSE_NOW=$(nvram get adblock_pause_until)
 case "$PAUSE_NOW" in ''|*[!0-9]*) PAUSE_NOW=0;; esac
 if [ "$PAUSE_NOW" -gt "$(date +%s)" ] 2>/dev/null; then
-    echo "=== update paused during apply; keeping old list ==="
+    echo "=== update paused during apply; discarding new list ==="
     rm -f "$WORK/hosts.v4.new" "$WORK/hosts.v6.new" "$WORK/hosts.gz.new"
+    : > "$WORK/hosts.v4"
+    : > "$WORK/hosts.v6"
+    chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
+    if [ "$(nvram get sw_mode)" = "3" ] && [ -s "$PID" ] &&
+            kill -0 "$(cat "$PID")" 2>/dev/null; then
+        kill -HUP "$(cat "$PID")" 2>/dev/null
+    else
+        killall -HUP dnsmasq 2>/dev/null
+    fi
     nvram set adblock_phase=paused
     nvram set adblock_progress=""
     nvram set adblock_status="paused (DNS filtering off)"
@@ -376,6 +437,10 @@ if [ "$(nvram get adblock_enable)" != "0" ]; then
         fi
     fi
 
+    # Release the state lock while waiting for dnsmasq so a pause or disable
+    # request is not blocked for up to four minutes.
+    flock -u 8
+
     # Wait until the new IPv4 hosts file has actually been read.  A large list
     # takes tens of seconds on this CPU; reporting success before that leaves
     # a window where the UI says "done" but blocking is not active yet.
@@ -405,6 +470,27 @@ echo "saved: $PERSISTED ($(($(date +%s) - T0))s)"
 # If settings changed while the update was running, the list we just built is
 # from the snapshot.  Keep the dirty flag set so the UI asks for another run.
 LIVE_HASH=$( { cat "$SOURCES"; echo '---'; cat "$DIR/custom.hosts"; echo '---'; cat "$DIR/custom.allow"; echo '---'; cat "$DIR/wildcard.conf"; echo '---'; cat "$DIR/options.conf"; echo '---'; cat "$DIR/doh.conf"; } | md5sum | cut -d' ' -f1)
+
+# Do not overwrite a pause or disable action that completed while dnsmasq
+# was reloading.  The last state-changing operation holds this lock.
+flock -x 8 || fail_update "update failed: state lock error"
+if [ "$(nvram get adblock_enable)" = "0" ]; then
+    nvram set adblock_phase=disabled
+    nvram set adblock_progress=""
+    nvram set adblock_status="disabled"
+    nvram commit
+    exit 0
+fi
+PAUSE_NOW=$(nvram get adblock_pause_until)
+case "$PAUSE_NOW" in ''|*[!0-9]*) PAUSE_NOW=0;; esac
+if [ "$PAUSE_NOW" -gt "$(date +%s)" ] 2>/dev/null; then
+    nvram set adblock_phase=paused
+    nvram set adblock_progress=""
+    nvram set adblock_status="paused (DNS filtering off)"
+    nvram commit
+    exit 0
+fi
+
 if [ "$LIVE_HASH" = "$CONFIG_HASH" ] && [ "$PERSISTED" = "1" ]; then
     DIRTY=0
     STATUS="$LINES domains, $(date '+%Y-%m-%d %H:%M')"

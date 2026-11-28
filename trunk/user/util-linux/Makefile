@@ -1,5 +1,6 @@
 SRC_NAME=util-linux-2.33.1
 SRC_URL=https://www.kernel.org/pub/linux/utils/util-linux/v2.33/util-linux-2.33.1.tar.xz
+SRC_SHA256=c14bd9f3b6e1792b90db87696e87ec643f9d63efa0a424f092a5a6b2f2dbef21
 
 THISDIR = $(shell pwd)
 
@@ -12,8 +13,9 @@ all: download_test extract_test config_test
 
 download_test:
 	( if [ ! -f $(SRC_NAME).tar.xz ]; then \
-		wget -t5 --timeout=20 --no-check-certificate -O $(SRC_NAME).tar.xz $(SRC_URL); \
-	fi )
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.xz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.xz" | sha256sum -c - )
 
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
@@ -105,6 +107,7 @@ configure:
 		--disable-use-tty-group \
 		--disable-makeinstall-chown \
 		--disable-makeinstall-setuid \
+		--disable-rpath \
 		--host=$(HOST_TARGET) \
 		--build=$(HOST_BUILD) ; \
 	)

@@ -640,6 +640,7 @@ static int spawn_https_helper_openssl(const char *host, unsigned port)
 	char *allocated = NULL;
 	char *servername;
 	char *colon_ptr;
+	int is_ip;
 	int sp[2];
 	int pid;
 	IF_FEATURE_WGET_SSL_HELPER(volatile int child_failed = 0;)
@@ -669,14 +670,14 @@ static int spawn_https_helper_openssl(const char *host, unsigned port)
 	colon_ptr = strrchr(servername, ':');
 	*colon_ptr = '\0';
 
-	if (is_ip_address(servername))
-		servername = NULL;
+	is_ip = is_ip_address(servername);
 
 	fflush_all();
 	pid = xvfork();
 	if (pid == 0) {
 		/* Child */
-		char *argv[8];
+		char *argv[16];
+		int argc = 0;
 
 		memset(&argv, 0, sizeof(argv));
 		close(sp[0]);
@@ -689,16 +690,24 @@ static int spawn_https_helper_openssl(const char *host, unsigned port)
 		 */
 		xmove_fd(2, 3);
 		xopen("/dev/null", O_RDWR);
-		argv[0] = (char*)"openssl";
-		argv[1] = (char*)"s_client";
-		argv[2] = (char*)"-quiet";
-		argv[3] = (char*)"-connect";
-		argv[4] = (char*)host;
-		
-		if (servername) {
-			argv[5] = (char*)"-servername";
-			argv[6] = (char*)servername;
+		argv[argc++] = (char*)"openssl";
+		argv[argc++] = (char*)"s_client";
+		argv[argc++] = (char*)"-quiet";
+		argv[argc++] = (char*)"-connect";
+		argv[argc++] = (char*)host;
+		/* Authenticate the TLS peer before sending the HTTP request. */
+		argv[argc++] = (char*)"-verify";
+		argv[argc++] = (char*)"5";
+		argv[argc++] = (char*)"-verify_return_error";
+		argv[argc++] = (char*)"-CAfile";
+		argv[argc++] = (char*)"/etc/ssl/certs/ca-certificates.crt";
+		argv[argc++] = is_ip ? (char*)"-verify_ip" : (char*)"-verify_hostname";
+		argv[argc++] = (char*)servername;
+		if (!is_ip) {
+			argv[argc++] = (char*)"-servername";
+			argv[argc++] = (char*)servername;
 		}
+		argv[argc] = NULL;
 
 		BB_EXECVP(argv[0], argv);
 		xmove_fd(3, 2);

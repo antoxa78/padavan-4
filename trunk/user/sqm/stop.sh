@@ -8,6 +8,12 @@ BIN=/usr/sbin/sqm
 QUIET=0
 [ "$1" = "--quiet" ] && QUIET=1
 
+# apply.sh already owns this lock while it replaces the rules.
+if [ "$SQM_LOCK_HELD" != "1" ]; then
+	exec 9>/tmp/sqm.lock
+	flock -x 9 || exit 1
+fi
+
 for DEV in "$(nvram get sqm_active_iface)" "$(sqm_wan_iface)"; do
 	[ -n "$DEV" ] || continue
 	[ -d "/sys/class/net/$DEV" ] || continue

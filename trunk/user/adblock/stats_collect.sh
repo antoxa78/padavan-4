@@ -25,6 +25,11 @@ fi
 if [ -f "$LOCK" ] && kill -0 "$(cat "$LOCK")" 2>/dev/null; then
     exit 0
 fi
+exec 6>"$WORK/stats.flock"
+flock -n 6 || exit 0
+if [ -f "$LOCK" ] && kill -0 "$(cat "$LOCK")" 2>/dev/null; then
+    exit 0
+fi
 echo $$ > "$LOCK"
 trap 'rm -f "$LOCK"' EXIT
 

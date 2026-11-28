@@ -186,8 +186,7 @@ reset_wan_vars(void)
 	man_mtu  = "";
 
 	if (nvram_match("x_DHCPClient", "0")) {
-		if (wan_proto == IPV4_WAN_PROTO_PPTP ||
-		    wan_proto == IPV4_WAN_PROTO_L2TP ||
+		if (wan_proto == IPV4_WAN_PROTO_L2TP ||
 		   (wan_proto == IPV4_WAN_PROTO_PPPOE && nvram_match("wan_pppoe_man", "1"))) {
 			man_addr = nvram_safe_get("wan_ipaddr");
 			man_mask = nvram_safe_get("wan_netmask");
@@ -202,7 +201,6 @@ reset_wan_vars(void)
 	set_wan_unit_value(unit, "man_mtu", man_mtu);
 
 	if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-	    wan_proto == IPV4_WAN_PROTO_PPTP ||
 	    wan_proto == IPV4_WAN_PROTO_L2TP) {
 		nvram_set_temp("wanx_ipaddr", man_addr);
 		if (is_valid_ipv4(man_addr) && is_valid_ipv4(man_mask))
@@ -225,8 +223,6 @@ reset_wan_vars(void)
 		set_wan_unit_param(unit, "pppoe_man");
 		set_wan_unit_param(unit, "pppoe_mtu");
 		set_wan_unit_param(unit, "pppoe_mru");
-		set_wan_unit_param(unit, "pptp_mtu");
-		set_wan_unit_param(unit, "pptp_mru");
 		set_wan_unit_param(unit, "l2tp_mtu");
 		set_wan_unit_param(unit, "l2tp_mru");
 		
@@ -716,11 +712,11 @@ launch_wanx(char *man_ifname, int unit, int wait_dhcpc, int use_zcip)
 
 	if (use_zcip || !is_valid_ipv4(man_addr)) {
 		/* PPPoE connection not needed WAN physical address first, skip wait DHCP lease */
-		/* PPTP and L2TP needed WAN physical first for create VPN tunnel, wait DHCP lease */
+		/* L2TP needs WAN physical first to create the VPN tunnel, wait for the DHCP lease */
 		if (!use_zcip) {
 			start_udhcpc_wan(man_ifname, unit, wait_dhcpc);
 			
-			/* add delay 2s after eth3 up: gethostbyname delay issue (L2TP/PPTP) */
+			/* add delay 2s after eth3 up: gethostbyname delay issue (L2TP) */
 			if (wait_dhcpc)
 				sleep(2);
 		} else
@@ -891,7 +887,6 @@ start_wan(void)
 				set_wan_unit_value(unit, "ifname_t", ppp_ifname);
 				
 				if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-				    wan_proto == IPV4_WAN_PROTO_PPTP ||
 				    wan_proto == IPV4_WAN_PROTO_L2TP)
 				{
 					int i_pppoe, i_pppoe_man;
@@ -913,7 +908,6 @@ start_wan(void)
 		else
 #endif
 		if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-		    wan_proto == IPV4_WAN_PROTO_PPTP ||
 		    wan_proto == IPV4_WAN_PROTO_L2TP)
 		{
 			char *proto_desc, *ppp_ifname = IFNAME_PPP;
@@ -921,8 +915,6 @@ start_wan(void)
 			
 			if (wan_proto == IPV4_WAN_PROTO_PPPOE)
 				proto_desc = "PPPoE";
-			else if (wan_proto == IPV4_WAN_PROTO_PPTP)
-				proto_desc = "PPTP";
 			else
 				proto_desc = "L2TP";
 			
@@ -1153,7 +1145,6 @@ is_ifunit_man(char *wan_ifname, int unit)
 
 	if (!is_usbnet_interface(wan_ifname) &&
 	    (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-	     wan_proto == IPV4_WAN_PROTO_PPTP ||
 	     wan_proto == IPV4_WAN_PROTO_L2TP))
 		return 1;
 
@@ -1296,8 +1287,8 @@ wan_up(char *wan_ifname, int unit, int is_static)
 		route_add(wan_ifname, 1, "0.0.0.0", wan_gate, "0.0.0.0");
 
 #if 0
-	/* hack: avoid routing cycles, when both peer and server has the same IP (for PPTP or L2TP) */
-	if (!modem_unit_id && (wan_proto == IPV4_WAN_PROTO_PPTP || wan_proto == IPV4_WAN_PROTO_L2TP)) {
+	/* hack: avoid routing cycles, when both peer and server has the same IP (for L2TP) */
+	if (!modem_unit_id && (wan_proto == IPV4_WAN_PROTO_L2TP)) {
 		/* delete gateway route as it's no longer needed */
 		if (wan_gate)
 			route_del(wan_ifname, 0, wan_gate, "0.0.0.0", "255.255.255.255");
@@ -1562,10 +1553,9 @@ manual_wan_disconnect(void)
 			stop_wan_ppp();
 	}
 	else if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-		 wan_proto == IPV4_WAN_PROTO_PPTP ||
 		 wan_proto == IPV4_WAN_PROTO_L2TP)
 	{
-		/* pptp, l2tp, pppoe */
+		/* l2tp, pppoe */
 		stop_wan_ppp();
 	}
 	else
@@ -2003,7 +1993,6 @@ get_wan_ifname(char wan_ifname[16])
 	} else {
 		int wan_proto = get_wan_proto(unit);
 		if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-		    wan_proto == IPV4_WAN_PROTO_PPTP ||
 		    wan_proto == IPV4_WAN_PROTO_L2TP) {
 			if (ppp_ifindex(ifname_temp) >= WAN_PPP_UNIT)
 				ifname = ifname_temp;
@@ -2032,7 +2021,6 @@ get_wan_ip4(int only_broadband_wan)
 	} else {
 		int wan_proto = get_wan_proto(unit);
 		if (wan_proto == IPV4_WAN_PROTO_PPPOE ||
-		    wan_proto == IPV4_WAN_PROTO_PPTP ||
 		    wan_proto == IPV4_WAN_PROTO_L2TP) {
 			if (ppp_ifindex(ifname_temp) >= 0)
 				ifname = ifname_temp;
@@ -2077,8 +2065,7 @@ udhcpc_deconfig(char *wan_ifname, int is_zcip)
 	snprintf(log_prefix, sizeof(log_prefix), "%s %s Client", (is_zcip) ? "ZeroConf" : "DHCP", (is_man) ? "MAN" : "WAN");
 	udhcpc_state = "deconfig";
 
-	if (is_man && (wan_proto == IPV4_WAN_PROTO_PPTP ||
-	               wan_proto == IPV4_WAN_PROTO_L2TP))
+	if (is_man && wan_proto == IPV4_WAN_PROTO_L2TP)
 	{
 		/* fix hang-up issue */
 //		logmessage(log_prefix, "skipping resetting IP address to 0.0.0.0");
@@ -2581,6 +2568,7 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 {
 	int index, is_man;
 	char log_prefix[32], pidfile[32] = {0};
+	char hostname_opt[128];
 	char *wan_hostname, *wan_vci;
 	char *dhcp_argv[] = {
 		"/sbin/udhcpc",
@@ -2612,13 +2600,13 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 
 	if (wait_lease)
 		dhcp_argv[index++] = "-b";	/* Background if lease is not obtained (timeout 4*4 sec) */
-	else
-		dhcp_argv[index++] = "-d";	/* Background after run (new patch for udhcpc) */
 
 	wan_hostname = get_wan_unit_value(unit, "hostname");
 	if (strlen(wan_hostname) > 0) {
-		dhcp_argv[index++] = "-H";
-		dhcp_argv[index++] = sanity_hostname(wan_hostname);
+		snprintf(hostname_opt, sizeof(hostname_opt),
+			 "hostname:%s", sanity_hostname(wan_hostname));
+		dhcp_argv[index++] = "-x";
+		dhcp_argv[index++] = hostname_opt;
 	}
 
 	wan_vci = get_wan_unit_value(unit, "vci");
@@ -2660,7 +2648,7 @@ int start_udhcpc_viptv(char *man_ifname)
 		"-p", pidfile,
 		"-t4",
 		"-T4",
-		"-d",		/* Background after run (new patch for udhcpc) */
+		"-b",
 		NULL,		/* -O mtu		*/
 		NULL,		/* -O routes		*/
 		NULL,		/* -O staticroutes	*/

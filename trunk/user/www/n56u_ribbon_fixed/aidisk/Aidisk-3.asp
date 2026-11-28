@@ -289,7 +289,7 @@ function checkDDNSReturnCode(){
 
 <body class="body_iframe" onload="initial();">
 <iframe name="hidden_frame" id="hidden_frame" src="" width="0" height="0" frameborder="0"></iframe>
-<form method="GET" name="DDNSForm" action="/start_apply.htm">
+<form method="post" name="DDNSForm" action="/start_apply.htm">
 <input type="hidden" name="current_page" value="">
 <input type="hidden" name="next_page" value="">
 <input type="hidden" name="sid_list" value="LANHostConfig;">

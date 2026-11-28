@@ -56,8 +56,13 @@ function initial(){
 	show_menu(3, -1, 0);
 	show_footer();
 
-	if (!found_app_ovpn())
-		document.form.vpns_type.remove(2);
+	if (!found_app_ovpn()) {
+		var o_type = document.form.vpns_type;
+		for (var i = o_type.options.length - 1; i >= 0; i--) {
+			if (o_type.options[i].value == "2")
+				o_type.remove(i);
+		}
+	}
 	else
 	if (!support_ipv6() || ip6_service == ''){
 		var o = document.form.vpns_ov_prot;
@@ -294,8 +299,6 @@ function change_vpns_type(){
 	textarea_ovpn_enabled(is_ov);
 
 	if (is_ov){
-		showhide_div('row_vpns_cast', 0);
-		
 		$("col_pass").innerHTML = "";
 		$("div_acl_info").innerHTML = "<#VPNS_Accnt_Info2#></br><#VPNS_Accnt_Info3#>";
 		inputCtrl(document.form.vpns_pass_x_0, 0);
@@ -385,7 +388,6 @@ function change_vpns_vnet_enable(){
 	}else{
 		vnet_show = (document.form.vpns_vuse.value != "0") ? 1 : 0;
 		rnet_show = 1;
-		showhide_div('row_vpns_cast', !vnet_show);
 	}
 
 	if (!rnet_show){
@@ -803,7 +805,6 @@ function getHash(){
                                     <th width="50%"><#VPNS_Type#></th>
                                     <td>
                                         <select name="vpns_type" class="input" onchange="change_vpns_type();">
-                                            <option value="0" <% nvram_match_x("", "vpns_type", "0","selected"); %>>PPTP</option>
                                             <option value="1" <% nvram_match_x("", "vpns_type", "1","selected"); %>>L2TP (w/o IPSec)</option>
                                             <option value="2" <% nvram_match_x("", "vpns_type", "2","selected"); %>>OpenVPN</option>
                                         </select>
@@ -979,17 +980,6 @@ function getHash(){
                                         &nbsp;<span style="color:#888;">[ 10.8.0.0 ]</span>
                                     </td>
                                 </tr>
-                                <tr id="row_vpns_cast">
-                                    <th><#VPNS_Cast#></th>
-                                    <td align="left">
-                                        <select name="vpns_cast" class="input">
-                                            <option value="0" <% nvram_match_x("", "vpns_cast", "0","selected"); %>><#checkbox_No#> (*)</option>
-                                            <option value="1" <% nvram_match_x("", "vpns_cast", "1","selected"); %>>LAN to VPN</option>
-                                            <option value="2" <% nvram_match_x("", "vpns_cast", "2","selected"); %>>VPN to LAN</option>
-                                            <option value="3" <% nvram_match_x("", "vpns_cast", "3","selected"); %>>Both directions</option>
-                                        </select>
-                                    </td>
-                                </tr>
                                 <tr id="row_vpns_ov_rdgw" style="display:none">
                                     <th><#OVPN_RdGw#></th>
                                     <td>
@@ -1066,8 +1056,7 @@ function getHash(){
                                     <td align="left" style="border-top: 0 none; padding-top: 0px;">
                                         <span class="caption-bold">Bits:</span>
                                         <select id="vpns_gen_rb" class="input" style="width: 108px;">
-                                            <option value="1024">RSA 1024 (*)</option>
-                                            <option value="2048">RSA 2048</option>
+                                            <option value="2048">RSA 2048 (*)</option>
                                             <option value="4096">RSA 4096</option>
                                             <option value="prime256v1">EC P-256</option>
                                             <option value="secp384r1">EC P-384</option>
@@ -1092,8 +1081,7 @@ function getHash(){
                                     <td align="left">
                                         <span class="caption-bold">Bits:</span>
                                         <select id="vpns_exp_rb" class="input" style="width: 108px;">
-                                            <option value="1024">RSA 1024 (*)</option>
-                                            <option value="2048">RSA 2048</option>
+                                            <option value="2048">RSA 2048 (*)</option>
                                             <option value="4096">RSA 4096</option>
                                             <option value="prime256v1">EC P-256</option>
                                             <option value="secp384r1">EC P-384</option>

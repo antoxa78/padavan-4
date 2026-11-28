@@ -576,7 +576,6 @@ reload_nat_modules(void)
 	int needed_ftp1 = 0;
 	int needed_sip = 0;
 	int needed_h323 = 0;
-	int needed_pptp = 0;
 	int wan_nat_x = nvram_get_int("wan_nat_x");
 #if defined (USE_HW_NAT)
 	char hnat_param[80];
@@ -592,9 +591,6 @@ reload_nat_modules(void)
 		needed_ftp1 = nvram_get_int("nf_alg_ftp1");
 		if (needed_ftp0 <   21 || needed_ftp0 > 65535) needed_ftp0 = 0;
 		if (needed_ftp1 < 1024 || needed_ftp1 > 65535) needed_ftp1 = 0;
-		
-		if (nvram_match("nf_alg_pptp", "1"))
-			needed_pptp = 1;
 		
 		if (nvram_match("nf_alg_h323", "1"))
 			needed_h323 = 1;
@@ -612,15 +608,6 @@ reload_nat_modules(void)
 			sleep(1);
 	}
 #endif
-
-	if (needed_pptp)
-	{
-		module_smart_load("nf_conntrack_pptp", NULL);
-		if (wan_nat_x != 0)
-			module_smart_load("nf_nat_pptp", NULL);
-	}
-	else
-		module_smart_unload("nf_nat_pptp", 1);
 
 	if (needed_h323)
 	{

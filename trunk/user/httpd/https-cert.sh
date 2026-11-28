@@ -9,8 +9,8 @@ fi
 umask 0022
 
 DH_GEN=0
-DH_BITS=1024
-RSA_BITS=1024
+DH_BITS=2048
+RSA_BITS=2048
 CA_DAYS=3653
 CERT_DAYS=365
 DSTDIR=/etc/storage/https
@@ -57,6 +57,13 @@ is_cn_valid() {
 
 create_cert() {
   [ -z "$CN" ] && func_help
+  case "$RSA_BITS" in
+    *[!0-9]*) ;;
+    *) [ "$RSA_BITS" -ge 2048 ] || {
+         echo "Error: RSA keys must be at least 2048 bits" >&2
+         return 1
+       } ;;
+  esac
   if ! is_cn_valid $CN ; then
      echo >&2
      echo "Warning: $CN is not a valid host name." >&2
@@ -69,10 +76,13 @@ create_cert() {
     return 1
   fi
 
-  # Check if -sha256 is supported
+  # Refuse to generate certificates with a legacy digest.
   local DGST_ALG
-  DGST_ALG="-sha1"
-  openssl list -1 --digest-commands 2>&1 | grep -q 'sha256' && DGST_ALG="-sha256"
+  DGST_ALG="-sha256"
+  openssl list -digest-commands 2>/dev/null | grep -q 'sha256' || {
+    echo "Error: this OpenSSL build does not support SHA-256" >&2
+    return 1
+  }
 
   rm -f $SSL_EXT_FILE
   cat > $SSL_EXT_FILE << EOF
@@ -94,31 +104,31 @@ EOF
   echo_process "Creating CA"
   openssl req -nodes -x509 -days $CA_DAYS -newkey $C_PARAM \
             -outform PEM -out ca.crt -keyout ca.key \
-            $DGST_ALG -subj "/CN=HTTPS CA" &>/dev/null
+            $DGST_ALG -subj "/CN=HTTPS CA" >/dev/null 2>&1
   chmod 600 ca.key
   echo_done
 
   echo_process "Creating certificate request"
   openssl req -nodes -days $CERT_DAYS -newkey $C_PARAM \
             -outform PEM -out server.csr -keyout server.key \
-            $DGST_ALG -subj "/CN=$CN" &>/dev/null
+            $DGST_ALG -subj "/CN=$CN" >/dev/null 2>&1
   chmod 600 server.key
   echo_done
 
   echo_process "Signing request"
   openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
                -clrext -out server.crt $DGST_ALG -extfile $SSL_EXT_FILE \
-               -days $CERT_DAYS -extensions server &>/dev/null
+               -days $CERT_DAYS -extensions server >/dev/null 2>&1
   rm -f server.csr
   echo_done
 
   if [ $DH_GEN -eq 1 ] ; then
     echo_process "Creating DH Parameters (may take long time, be patient)"
-    openssl dhparam -out dh1024.pem $DH_BITS &>/dev/null
+    openssl dhparam -out dh1024.pem $DH_BITS >/dev/null 2>&1
     echo_done
   fi
 
-  [[ -f "$ECPARAM" ]] && rm -f "$DSTDIR/$ECPARAM"
+  [ -f "$ECPARAM" ] && rm -f "$DSTDIR/$ECPARAM"
   rm -f ca.srl
 }
 

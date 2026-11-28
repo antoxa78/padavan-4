@@ -114,8 +114,8 @@ SBINDIR?=$(DESTDIR)${PREFIX}/sbin
 BINDIR?=$(DESTDIR)${PREFIX}/bin
 MANDIR?=$(DESTDIR)${PREFIX}/share/man
 
-CFLAGS  += -ffunction-sections -fdata-sections
-LDFLAGS += -Wl,--gc-sections
+CFLAGS  += -ffunction-sections -fdata-sections -fPIE
+LDFLAGS += -Wl,--gc-sections -pie
 
 all: $(EXEC) 
 

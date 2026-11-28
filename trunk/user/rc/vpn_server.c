@@ -40,7 +40,7 @@ get_xl2tpd_vpns_active(void)
 }
 
 static int
-gen_vpns_pppd_options(int vpns_type)
+gen_vpns_pppd_options(void)
 {
 	FILE *fp;
 	int i_mppe, i_auth, i_vuse, i_dhcp, i_items;
@@ -70,7 +70,7 @@ gen_vpns_pppd_options(int vpns_type)
 
 	fprintf(fp, "default-asyncmap\n");
 
-	/* looks like pptp also likes them */
+	/* L2TP also likes them */
 	fprintf(fp, "nopcomp noaccomp\n");
 
 	/* ccp should still be enabled - mppe/mppc requires this */
@@ -135,10 +135,8 @@ gen_vpns_pppd_options(int vpns_type)
 	if (i_vuse == 0)
 		fprintf(fp, "proxyarp\n");
 
-	if (vpns_type == 1) {
-		// L2TP: Don't wait for LCP term responses; exit immediately when killed
-		fprintf(fp, "lcp-max-terminate %d\n", 0);
-	}
+	// L2TP: Don't wait for LCP term responses; exit immediately when killed
+	fprintf(fp, "lcp-max-terminate %d\n", 0);
 
 	/* echo failures (6*20s) */
 	fprintf(fp, "lcp-echo-interval %d\n", 20);
@@ -161,7 +159,6 @@ start_vpn_server(void)
 {
 	FILE *fp;
 	int i, i_type, i_vuse;
-	char *vpns_cfg = "/etc/pptpd.conf";
 	const char *vpns_sec = "/tmp/ppp/chap-secrets";
 	unsigned int vaddr, vmask, vp_b, vp_e;
 	struct in_addr pool_in;
@@ -176,6 +173,10 @@ start_vpn_server(void)
 	if (i_type == 2)
 		return start_openvpn_server();
 #endif
+	if (i_type != 1) {
+		logmessage(VPNS_LOG_NAME, "Unsupported VPN server type: %d", i_type);
+		return 1;
+	}
 
 	mkdir("/tmp/ppp", 0777);
 	symlink("/sbin/rc", VPNS_PPP_UP_SCRIPT);
@@ -185,25 +186,7 @@ start_vpn_server(void)
 
 	get_vpns_pool(i_vuse, &vaddr, &vmask, &vp_b, &vp_e);
 
-	if (i_type != 1) {
-		if (!(fp = fopen(vpns_cfg, "w")))
-			return -1;
-		
-		fprintf(fp, "option %s\n", VPN_SERVER_PPPD_OPTIONS);
-		fprintf(fp, "connections %d\n", MAX_CLIENTS_NUM);
-		
-		pool_in.s_addr = htonl(vaddr);
-		fprintf(fp, "localip %s\n", inet_ntoa(pool_in));
-		
-		pool_in.s_addr = htonl((vaddr & vmask) | vp_b);
-		fprintf(fp, "remoteip %s-%u\n", inet_ntoa(pool_in), vp_e);
-		
-		fclose(fp);
-		
-		chmod(vpns_cfg, 0644);
-	}
-
-	gen_vpns_pppd_options(i_type);
+	gen_vpns_pppd_options();
 
 	/* create /tmp/ppp/chap-secrets */
 	fp = fopen(vpns_sec, "w+");
@@ -236,16 +219,9 @@ start_vpn_server(void)
 		chmod(vpns_sec, 0600);
 	}
 
-	if (i_type == 1) {
-		nvram_set_int_temp("l2tp_srv_t", 1);
-		
-		safe_start_xl2tpd();
-	} else {
-		nvram_set_int_temp("l2tp_srv_t", 0);
-		
-		/* execute pptpd daemon */
-		return eval("/usr/sbin/pptpd", "-c", vpns_cfg);
-	}
+	nvram_set_int_temp("l2tp_srv_t", 1);
+
+	safe_start_xl2tpd();
 
 	return 0;
 }
@@ -255,10 +231,10 @@ stop_vpn_server(void)
 {
 	int i;
 	char pppd_pid[32];
-	char* svcs[] = { "bcrelay", "pptpd", NULL,  NULL };
+	char* svcs[] = { NULL, NULL };
 
 	if (get_xl2tpd_vpns_active()) {
-		svcs[2] = "xl2tpd";
+		svcs[0] = "xl2tpd";
 		xl2tpd_killed_vpns = 1;
 	}
 
@@ -314,11 +290,13 @@ reapply_vpn_server(void)
 
 	i_type = nvram_get_int("vpns_type");
 #if defined(APP_OPENVPN)
-	if (i_type == 2)
+	if (i_type == 2) {
 		restart_openvpn_server();
-	else
+		return;
+	}
 #endif
-		gen_vpns_pppd_options(i_type);
+	if (i_type == 1)
+		gen_vpns_pppd_options();
 }
 
 static void
@@ -396,9 +374,8 @@ int
 ipup_vpns_main(int argc, char **argv)
 {
 	FILE *fp;
-	int i_cast, i_vuse;
+	int i_vuse;
 	char *peer_name;
-	char *svcs[] = { "bcrelay", NULL };
 	const char *script_name = VPN_SERVER_UPDOWN_SCRIPT;
 
 	if (argc < 7)
@@ -431,17 +408,6 @@ ipup_vpns_main(int argc, char **argv)
 		fclose(fp);
 	}
 
-	i_cast = nvram_get_int("vpns_cast");
-	if (pids(svcs[0])) {
-		if (i_cast == 0)
-			kill_services(svcs, 3, 1);
-	} else if (i_vuse == 0) {
-		if (i_cast == 1 || i_cast == 3)
-			eval("/usr/sbin/bcrelay", "-d", "-i", IFNAME_BR, "-o", "ppp[1-5][0-9]", "-n");
-		if (i_cast == 2 || i_cast == 3)
-			eval("/usr/sbin/bcrelay", "-d", "-i", "ppp[1-5][0-9]", "-o", IFNAME_BR, "-n");
-	}
-
 	if (check_if_file_exist(script_name))
 		doSystem("%s %s %s %s %s %s", script_name, "up", argv[1], argv[5], argv[6], peer_name);
 
@@ -452,12 +418,10 @@ int
 ipdown_vpns_main(int argc, char **argv)
 {
 	FILE *fp1, *fp2;
-	int i_clients;
 	char ifname[16], addr_l[64], addr_r[64], name_p[64];
 	char *peer_name;
 	char *clients_l1 = VPN_SERVER_LEASE_FILE;
 	char *clients_l2 = "/tmp/.vpns.leases";
-	char *svcs[] = { "bcrelay", NULL };
 	const char *script_name = VPN_SERVER_UPDOWN_SCRIPT;
 
 	if (argc < 7)
@@ -472,13 +436,11 @@ ipdown_vpns_main(int argc, char **argv)
 	vpns_firewall_permission(argv[1], 0);
 	vpns_route_to_remote_lan(peer_name, argv[1], NULL, 0);
 
-	i_clients = 0;
 	fp1 = fopen(clients_l1, "r");
 	fp2 = fopen(clients_l2, "w");
 	if (fp1) {
 		while(fscanf(fp1, "%15s %63s %63s %63[^\n]\n", ifname, addr_l, addr_r, name_p) == 4) {
 			if (strcmp(ifname, argv[1])) {
-				i_clients++;
 				if (fp2)
 					fprintf(fp2, "%s %s %s %s\n", ifname, addr_l, addr_r, name_p);
 			}
@@ -495,9 +457,6 @@ ipdown_vpns_main(int argc, char **argv)
 
 	if (check_if_file_exist(script_name))
 		doSystem("%s %s %s %s %s %s", script_name, "down", argv[1], argv[5], argv[6], peer_name);
-
-	if ((i_clients == 0 || nvram_get_int("vpns_cast") == 0) && pids(svcs[0]))
-		kill_services(svcs, 3, 1);
 
 	return 0;
 }

@@ -53,7 +53,7 @@ function initial(){
 function show_iframe(src){
 	$("sub_frame").src = "";
 	
-	setTimeout('$("sub_frame").src = \"'+src+'\";', 1);
+	setTimeout(function(){ $("sub_frame").src = src; }, 1);
 }
 
 function show_iframe_page(iframe_id){
@@ -89,7 +89,7 @@ function show_help_iframe(page_num){
 	}
 	
 	showtext($("helpname"), page_title);
-	setTimeout('$("statusframe").src = \"'+page_src+'\";', 1);
+	setTimeout(function(){ $("statusframe").src = page_src; }, 1);
 }
 
 function get_account_parameter(){

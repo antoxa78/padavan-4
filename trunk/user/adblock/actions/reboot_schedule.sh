@@ -36,29 +36,33 @@ fi
 
 CRON=/etc/storage/cron/crontabs/admin
 mkdir -p /etc/storage/cron/crontabs
-TMP=/tmp/reboot-cron
-if [ -f "$CRON" ]; then
-    # Remove only our own two-line entry; leave user-created reboot jobs alone.
-    awk '
-        /^# reboot-scheduler$/ { skip = 1; next }
-        skip {
-            skip = 0
-            if ($0 ~ /^[0-9*\/, -]+[ \t]+\/sbin\/reboot([ \t]|$)/)
-                next
-        }
-        { print }
-    ' "$CRON" > "$TMP"
-else
-    : > "$TMP"
-fi
+# Share the Adblock crontab lock so concurrent edits cannot lose entries.
+(
+    flock -x 9
+    TMP="/tmp/reboot-cron.$$"
+    if [ -f "$CRON" ]; then
+        # Remove only our own two-line entry; leave user-created reboot jobs alone.
+        awk '
+            /^# reboot-scheduler$/ { skip = 1; next }
+            skip {
+                skip = 0
+                if ($0 ~ /^[0-9*\/, -]+[ \t]+\/sbin\/reboot([ \t]|$)/)
+                    next
+            }
+            { print }
+        ' "$CRON" > "$TMP"
+    else
+        : > "$TMP"
+    fi
 
-if [ "$ENABLE" = "1" ] && [ -n "$DOW" ]; then
-    echo "# reboot-scheduler" >> "$TMP"
-    echo "$M $H * * $DOW /sbin/reboot" >> "$TMP"
-fi
+    if [ "$ENABLE" = "1" ] && [ -n "$DOW" ]; then
+        echo "# reboot-scheduler" >> "$TMP"
+        echo "$M $H * * $DOW /sbin/reboot" >> "$TMP"
+    fi
 
-mv "$TMP" "$CRON"
-chmod 600 "$CRON"
+    mv "$TMP" "$CRON"
+    chmod 600 "$CRON"
+) 9>"/tmp/adblock-cron.lock"
 touch /etc/storage/cron/crontabs
 
 nvram set reboot_sched_enable="$ENABLE"

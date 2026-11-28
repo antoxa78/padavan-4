@@ -64,7 +64,7 @@ struct nvram_pair router_defaults[] = {
 	{ "wan_hwaddr", "" },			/* WAN interface MAC address */
 
 	/* WAN TCP/IP parameters */
-	{ "wan_proto", "dhcp" },		/* [static|dhcp|pppoe|pptp|l2tp|disabled] */
+	{ "wan_proto", "dhcp" },		/* [static|dhcp|pppoe|l2tp|disabled] */
 	{ "wan_ipaddr", "0.0.0.0" },		/* WAN IP address */
 	{ "wan_netmask", "0.0.0.0" },		/* WAN netmask */
 	{ "wan_gateway", "0.0.0.0" },		/* WAN gateway */
@@ -128,8 +128,6 @@ struct nvram_pair router_defaults[] = {
 	{ "pppoemwan_443", "0" },
 	{ "wan_pppoe_mtu", "1492" },		/* Negotiate MTU to the smaller of this value or the peer MRU */
 	{ "wan_pppoe_mru", "1492" },		/* Negotiate MRU to this value */
-	{ "wan_pptp_mtu", "1400" },		/* Negotiate MTU to the smaller of this value or the peer MRU */
-	{ "wan_pptp_mru", "1400" },		/* Negotiate MRU to this value */
 	{ "wan_l2tp_mtu", "1460" },		/* Negotiate MTU to the smaller of this value or the peer MRU */
 	{ "wan_l2tp_mru", "1460" },		/* Negotiate MRU to this value */
 #if defined (APP_RPL2TP)
@@ -148,8 +146,8 @@ struct nvram_pair router_defaults[] = {
 	/* Web server parameters */
 	{ "http_username", SYS_USER_ROOT },	/* Username */
 	{ "http_passwd", DEF_ROOT_PASSWORD },	/* Password */
-	{ "http_access", "0" },			/* HTTP access (0: ALL, 1: LAN only, 2: LAN + Wireless MainAP) */
-	{ "http_proto", "0" },			/* HTTP proto (0: HTTP, 1: HTTPS, 2: Both) */
+	{ "http_access", "2" },			/* HTTP access (0: ALL, 1: Wired LAN only, 2: Wired LAN + Wireless MainAP) */
+	{ "http_proto", "1" },			/* HTTP proto (0: HTTP, 1: HTTPS, 2: Both) */
 	{ "http_lanport", "80" },		/* HTTP LAN port to listen on */
 	{ "https_lport", "443" },		/* HTTPS LAN port to listen on */
 	{ "https_clist", DEF_HTTPS_CIPH_LIST },	/* HTTPS SSL cipher list */
@@ -450,7 +448,7 @@ struct nvram_pair router_defaults[] = {
 	{ "ip6_lan_sfps", "4096" }, // 0x1000
 	{ "ip6_lan_sfpe", "4352" }, // 0x1100
 
-	{ "upnp_enable_x", "1" },
+	{ "upnp_enable_x", "0" },
 	{ "upnp_proto", "0" },
 	{ "upnp_secure", "1" },
 	{ "upnp_clean_min", "10" },
@@ -979,7 +977,7 @@ struct nvram_pair router_defaults[] = {
 #endif
 
 	{ "telnetd", "0" },
-	{ "sshd_enable", "1" },
+	{ "sshd_enable", "0" },
 	{ "wins_enable", "0" },
 	{ "lltd_enable", "1" },
 	{ "adsc_enable", "0" },
@@ -1064,15 +1062,13 @@ struct nvram_pair router_defaults[] = {
 #endif
 	{ "nf_alg_ftp0", "21" },
 	{ "nf_alg_ftp1", "" },
-	{ "nf_alg_pptp", "0" },
 	{ "nf_alg_h323", "0" },
 	{ "nf_alg_sip", "0" },
 
 	{ "help_enable", "1" },
 
 	{ "vpns_enable", "0" },
-	{ "vpns_type", "0" },
-	{ "vpns_cast", "0" },
+	{ "vpns_type", "1" },
 	{ "vpns_auth", "0" },
 	{ "vpns_mppe", "1" },
 	{ "vpns_mtu", "1450" },
@@ -1085,7 +1081,7 @@ struct nvram_pair router_defaults[] = {
 	{ "vpns_num_x", "0" },
 
 	{ "vpnc_enable", "0" },
-	{ "vpnc_type", "0" },
+	{ "vpnc_type", "1" },
 	{ "vpnc_peer", "" },
 	{ "vpnc_user", "" },
 	{ "vpnc_pass", "" },
