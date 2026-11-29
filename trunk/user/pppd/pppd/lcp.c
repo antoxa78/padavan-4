@@ -1522,11 +1522,14 @@ lcp_reqci(f, inp, lenp, reject_if_disagree)
     u_char *rejp;		/* Pointer to next char in reject frame */
     u_char *nakp;		/* Pointer to next char in Nak frame */
     int l = *lenp;		/* Length left */
+    u_char seenci[256];		/* Already seen CI types */
+    int warned = 0;		/* Duplicate warning emitted */
 
     /*
      * Reset all his options.
      */
     BZERO(ho, sizeof(*ho));
+    BZERO(seenci, sizeof(seenci));
 
     /*
      * Process all his options.
@@ -1551,6 +1554,18 @@ lcp_reqci(f, inp, lenp, reject_if_disagree)
 	GETCHAR(cilen, p);		/* Parse CI length */
 	l -= cilen;			/* Adjust remaining length */
 	next += cilen;			/* Step to next CI */
+
+	if (rc == CONFREJ)
+	    nakp = nak_buffer;
+
+	if (seenci[citype]) {
+	    if (!warned) {
+		warn("LCP: ignoring duplicate configuration option(s)");
+		warned = 1;
+	    }
+	    continue;
+	}
+	seenci[citype] = 1;
 
 	switch (citype) {		/* Check CI type */
 	case CI_MRU:
@@ -1845,7 +1860,10 @@ endswitch:
 	    continue;			/* Don't send this one */
 
 	if (orc == CONFNAK) {		/* Nak this CI? */
-	    if (reject_if_disagree	/* Getting fed up with sending NAKs? */
+	    /* If we get too many NAK'd CIs, reject instead. */
+	    if (nakp - nak_buffer > PPP_MRU - 8)
+		orc = CONFREJ;
+	    else if (reject_if_disagree	/* Getting fed up with sending NAKs? */
 		&& citype != CI_MAGICNUMBER) {
 		orc = CONFREJ;		/* Get tough if so */
 	    } else {
