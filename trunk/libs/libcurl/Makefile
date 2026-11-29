@@ -46,7 +46,6 @@ configure:
 		--disable-imap \
 		--disable-sspi \
 		--disable-dict \
-		--disable-http \
 		--disable-ftp \
 		--disable-file \
 		--disable-ipfs \
