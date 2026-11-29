@@ -29,12 +29,6 @@ if [ -d /opt/etc/init.d ] ; then
 	done
 fi
 
-# check swap file exist
-if [ -f /opt/.swap ] ; then
-	swapoff /opt/.swap 2>/dev/null
-	[ $? -eq 0 ] && logger -t "${self_name}" "Deactivate swap file /opt/.swap SUCCESS!"
-fi
-
 # restore home
 rm -f /home/admin
 ln -sf /home/root /home/admin

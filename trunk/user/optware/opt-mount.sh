@@ -69,16 +69,6 @@ if [ -f /etc/storage/authorized_keys ] && [ ! -f /opt/home/admin/.ssh/authorized
 	chmod 600 /opt/home/admin/.ssh/authorized_keys
 fi
 
-# check swap file exist
-if [ -z "$mtd_device" ] && [ -f /opt/.swap ] ; then
-	swap_part=`cat /proc/swaps | grep 'partition' 2>/dev/null`
-	swap_file=`cat /proc/swaps | grep 'file' 2>/dev/null`
-	if [ -z "$swap_part" ] && [ -z "$swap_file" ] ; then
-		swapon /opt/.swap
-		[ $? -eq 0 ] && logger -t "${self_name}" "Activate swap file /opt/.swap SUCCESS!"
-	fi
-fi
-
 # create system tweak script
 system_init_d="/opt/etc/init.d/S01system"
 if [ ! -f "$system_init_d" ]  ; then

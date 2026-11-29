@@ -222,25 +222,16 @@ ipkg_download() {
 		dest_file="$src_file"
 	fi
 
-	# Proxy support
-	local proxyuser=""
-	local proxypassword=""
-	local proxyoption=""
-		
-	if [ -n "$IPKG_PROXY_USERNAME" ]; then
-		proxyuser="--proxy-user=\"$IPKG_PROXY_USERNAME\""
-		proxypassword="--proxy-passwd=\"$IPKG_PROXY_PASSWORD\""
-	fi
-
-	if [ -n "$IPKG_PROXY_HTTP" -o -n "$IPKG_PROXY_FTP" ]; then
-		proxyoption="--proxy=on"
-	fi
+	# BusyBox wget reads http_proxy/ftp_proxy from the environment.  The
+	# old GNU wget proxy flags are not supported.
+	[ -n "$IPKG_PROXY_HTTP" ] && export http_proxy="$IPKG_PROXY_HTTP"
+	[ -n "$IPKG_PROXY_FTP" ] && export ftp_proxy="$IPKG_PROXY_FTP"
 
 	echo "Downloading $src ..."
 	rm -f $IPKG_TMP/$src_file
 	case "$src" in
 	http://* | ftp://*)
-		if ! wget --passive-ftp $proxyoption $proxyuser $proxypassword -P $IPKG_TMP $src; then
+		if ! wget -P $IPKG_TMP $src; then
 			echo "ipkg_download: ERROR: Failed to retrieve $src, returning $err"
 			return 1
 		fi
