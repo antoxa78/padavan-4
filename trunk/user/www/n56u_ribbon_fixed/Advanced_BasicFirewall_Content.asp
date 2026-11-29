@@ -32,7 +32,6 @@ $j(document).ready(function() {
 	init_itoggle('https_wopen', https_wopen_changed);
 	init_itoggle('sshd_wopen', sshd_wopen_changed);
 	init_itoggle('ftpd_wopen', ftpd_wopen_changed);
-	init_itoggle('udpxy_wopen', udpxy_wopen_changed);
 	init_itoggle('trmd_ropen');
 	init_itoggle('aria_ropen');
 });
@@ -61,9 +60,6 @@ function initial(){
 		if (sw_mode != "4")
 			ftpd_wopen_changed();
 	}
-
-	if (sw_mode != "4")
-		udpxy_wopen_changed();
 
 	if(found_app_torr())
 		$("row_torrent").style.display = "";
@@ -126,9 +122,6 @@ function validForm(){
 		if(!validate_range(document.form.misc_httpport_x, 80, 65535))
 			return false;
 	}
-
-	if(!validate_range(document.form.udpxy_wport, 1024, 65535))
-		return false;
 
 	if(found_app_sshd()){
 		if(!validate_range(document.form.sshd_wport, 22, 65535))
@@ -195,13 +188,6 @@ function ftpd_wopen_changed(){
 		return;
 	var v = document.form.ftpd_wopen[0].checked;
 	showhide_div('row_ftpd_wport', v);
-}
-
-function udpxy_wopen_changed(){
-	if (sw_mode == '4')
-		return;
-	var v = document.form.udpxy_wopen[0].checked;
-	showhide_div('row_udpxy_wport', v);
 }
 
 function done_validating(action){
@@ -440,27 +426,6 @@ function done_validating(action){
                                             <td style="border-top: 0 none;">
                                                 <input type="text" maxlength="5" size="5" name="ftpd_wport" class="input" value="<% nvram_get_x("","ftpd_wport"); %>" onkeypress="return is_number(this,event);"/>
                                                 &nbsp;<span style="color:#888;">[21..65535]</span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th><#Adm_System_udpxy_wopen#></th>
-                                            <td>
-                                                <div class="main_itoggle">
-                                                    <div id="udpxy_wopen_on_of">
-                                                        <input type="checkbox" id="udpxy_wopen_fake" <% nvram_match_x("", "udpxy_wopen", "1", "value=1 checked"); %><% nvram_match_x("", "udpxy_wopen", "0", "value=0"); %>>
-                                                    </div>
-                                                </div>
-                                                <div style="position: absolute; margin-left: -10000px;">
-                                                    <input type="radio" name="udpxy_wopen" id="udpxy_wopen_1" class="input" value="1" onclick="udpxy_wopen_changed();" <% nvram_match_x("", "udpxy_wopen", "1", "checked"); %>/><#checkbox_Yes#>
-                                                    <input type="radio" name="udpxy_wopen" id="udpxy_wopen_0" class="input" value="0" onclick="udpxy_wopen_changed();" <% nvram_match_x("", "udpxy_wopen", "0", "checked"); %>/><#checkbox_No#>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr id="row_udpxy_wport" style="display:none;">
-                                            <th style="border-top: 0 none;"><#Adm_System_udpxy_wport#></th>
-                                            <td style="border-top: 0 none;">
-                                                <input type="text" maxlength="5" size="5" name="udpxy_wport" class="input" value="<% nvram_get_x("","udpxy_wport"); %>" onkeypress="return is_number(this,event);"/>
-                                                &nbsp;<span style="color:#888;">[1024..65535]</span>
                                             </td>
                                         </tr>
                                         <tr id="row_torrent" style="display:none;">
