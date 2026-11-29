@@ -1,78 +1,75 @@
-# PPP top-level Makefile for Linux.
+SRC_NAME=ppp-2.5.4
+SRC_URL=https://github.com/ppp-project/ppp/releases/download/v2.5.4/$(SRC_NAME).tar.gz
+SRC_SHA256=379a630a40d858a1347f6592d671791dde12101697a743ef9900012f3765be31
 
-PPPD_DIR = $(ROOTDIR)/user/pppd
-INSTROOT = $(ROOTDIR)/romfs
+.PHONY: all download_test extract_test config_test configure install clean romfs
 
-DESTDIR = $(INSTROOT)/usr
-BINDIR = $(DESTDIR)/sbin
-INCDIR = $(DESTDIR)/include
-MANDIR = $(DESTDIR)/share/man
-ETCDIR = $(INSTROOT)/tmp/ppp
+CC ?= $(CROSS_COMPILE)gcc
+AR ?= $(CROSS_COMPILE)ar
+RANLIB ?= $(CROSS_COMPILE)ranlib
+STRIP ?= $(CROSS_COMPILE)strip
 
-# uid 0 = root
-INSTALL= install
+PPP_CFLAGS = $(CPUFLAGS) -Os -fomit-frame-pointer -pipe $(filter-out -O% -fPIE,$(CFLAGS))
+PPP_LDFLAGS = -Wl,-z,relro,-z,now,-z,noexecstack $(filter-out -pie,$(LDFLAGS))
 
-MFLAGS=$(if $(CONFIG_IPV6),HAVE_INET6=y,)
+all: download_test extract_test config_test
+	$(MAKE) -C $(SRC_NAME)
+	$(MAKE) -C $(SRC_NAME)/pppd clean
+	$(MAKE) -C $(SRC_NAME)/pppd \
+		CFLAGS="$(PPP_CFLAGS) -fPIE" \
+		LDFLAGS="$(PPP_LDFLAGS) -pie -Wl,-E"
 
-all:
-	cd chat; $(MAKE) $(MFLAGS) all
-	cd pppd/plugins; $(MAKE) $(MFLAGS) all
-	cd pppd; $(MAKE) $(MFLAGS) all
-	cd pppstats; $(MAKE) $(MFLAGS) all
-	cd pppdump; $(MAKE) $(MFLAGS) all
+download_test:
+	( if [ ! -f $(SRC_NAME).tar.gz ]; then \
+		wget -t5 --timeout=20 -O $(SRC_NAME).tar.gz $(SRC_URL); \
+	fi ; \
+	echo "$(SRC_SHA256)  $(SRC_NAME).tar.gz" | sha256sum -c - )
 
-romfs:
-	cd pppd; $(MAKE) $(MFLAGS) all
-	cd pppd/plugins; $(MAKE) $(MFLAGS) all
-	$(ROMFSINST) -d pppd/pppd /usr/sbin/pppd
-	$(ROMFSINST) -d pppd/plugins/rp-pppoe/rp-pppoe.so /usr/lib/pppd/rp-pppoe.so
-	$(ROMFSINST) -d pppd/plugins/pppol2tp/pppol2tp.so /usr/lib/pppd/pppol2tp.so
+extract_test:
+	( if [ ! -d $(SRC_NAME) ]; then \
+		tar xzf $(SRC_NAME).tar.gz; \
+	fi ; \
+	if ! grep -q 'PPP_HAVE_GETAUXVAL' $(SRC_NAME)/pppd/sys-linux.c; then \
+		patch -d $(SRC_NAME) -p1 -i ../ppp-2.5.4-uclibc.patch; \
+	fi )
 
-install: $(BINDIR) $(MANDIR)/man8 install-progs install-devel
+config_test:
+	( if [ -f ./config_done ]; then \
+		echo "the same configuration"; \
+	else \
+		make configure && touch config_done; \
+	fi )
 
-install-progs:
-	cd chat; $(MAKE) $(MFLAGS) install
-	cd pppd/plugins; $(MAKE) $(MFLAGS) install
-	cd pppd; $(MAKE) $(MFLAGS) install
-	cd pppstats; $(MAKE) $(MFLAGS) install
-	cd pppdump; $(MAKE) $(MFLAGS) install
+configure:
+	( cd $(SRC_NAME) ; \
+	CC="$(CC)" AR="$(AR)" RANLIB="$(RANLIB)" STRIP="$(STRIP)" \
+	CFLAGS="$(PPP_CFLAGS)" LDFLAGS="$(PPP_LDFLAGS)" \
+	./configure \
+		--host=$(HOST_TARGET) \
+		--build=x86_64-pc-linux-gnu \
+		--prefix=/usr \
+		--sysconfdir=/etc \
+		--localstatedir=/var \
+		--with-runtime-dir=/var/run \
+		--with-plugin-dir=/usr/lib/pppd \
+		--disable-eaptls \
+		--disable-peap \
+		--without-openssl \
+		--disable-systemd \
+		--disable-cbcp \
+		--disable-multilink ; \
+	)
 
-install-etcppp: $(ETCDIR) $(ETCDIR)/options $(ETCDIR)/pap-secrets \
-	$(ETCDIR)/chap-secrets
-
-install-devel:
-	cd pppd; $(MAKE) $(MFLAGS) install-devel
-
-$(ETCDIR)/options:
-	$(INSTALL) -c -m 644 etc.ppp/options $@
-$(ETCDIR)/pap-secrets:
-	$(INSTALL) -c -m 600 etc.ppp/pap-secrets $@
-$(ETCDIR)/chap-secrets:
-	$(INSTALL) -c -m 600 etc.ppp/chap-secrets $@
-
-$(BINDIR):
-	$(INSTALL) -d -m 755 $@
-$(MANDIR)/man8:
-	$(INSTALL) -d -m 755 $@
-$(ETCDIR):
-	$(INSTALL) -d -m 755 $@
+install:
+	@true
 
 clean:
-	rm -f `find . -name '*.[oas]' -print`
-	rm -f `find . -name 'core' -print`
-	rm -f `find . -name '*~' -print`
-	cd chat; $(MAKE) clean
-	cd pppd/plugins; $(MAKE) clean
-	cd pppd; $(MAKE) clean
-	cd pppstats; $(MAKE) clean
-	cd pppdump; $(MAKE) clean
+	if [ -f $(SRC_NAME)/Makefile ]; then \
+		$(MAKE) -C $(SRC_NAME) clean ; \
+	fi ; \
+	rm -f config_done
 
-dist-clean:	clean
-	rm -f Makefile `find . -name Makefile -print`
-
-#kernel:
-#	cd linux; ./kinstall.sh
-
-# no tests yet, one day...
-installcheck:
-	true
+romfs:
+	$(ROMFSINST) -d $(SRC_NAME)/pppd/pppd /usr/sbin/pppd
+	$(ROMFSINST) -d $(SRC_NAME)/pppd/plugins/pppoe/.libs/pppoe.so /usr/lib/pppd/rp-pppoe.so
+	$(ROMFSINST) -d $(SRC_NAME)/pppd/plugins/pppol2tp/.libs/pppol2tp.so /usr/lib/pppd/pppol2tp.so

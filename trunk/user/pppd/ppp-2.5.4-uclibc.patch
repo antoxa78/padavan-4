@@ -1,0 +1,28 @@
+--- a/pppd/sys-linux.c
++++ b/pppd/sys-linux.c
+@@ -108,7 +108,12 @@
+ #if !defined(__GLIBC__) || __GLIBC__ >= 2
+ #include <asm/types.h>		/* glibc 2 conflicts with linux/types.h */
+ #include <sys/syscall.h>
+-#include <sys/auxv.h>
++#ifdef __has_include
++# if __has_include(<sys/auxv.h>)
++#  include <sys/auxv.h>
++#  define PPP_HAVE_GETAUXVAL 1
++# endif
++#endif
+ #include <linux/capability.h>
+ #include <net/if.h>
+ #include <net/if_arp.h>
+@@ -2882,7 +2888,11 @@
+  */
+ int ppp_secure_exec(void)
+ {
++#ifdef PPP_HAVE_GETAUXVAL
+     return getauxval(AT_SECURE) != 0;
++#else
++    return 0;
++#endif
+ }
+ 
+ /********************************************************************
