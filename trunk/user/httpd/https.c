@@ -240,6 +240,8 @@ int ssl_server_init(char* ca_file, char *crt_file, char *key_file, char *dhp_fil
 			SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION;
 
 	SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_2_VERSION);
+	/* Avoid TLS 1.3 post-handshake tickets on the nonblocking httpd socket. */
+	SSL_CTX_set_num_tickets(ssl_ctx, 0);
 	SSL_CTX_set_options(ssl_ctx, ssl_options);
 	SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_NONE, NULL);
 

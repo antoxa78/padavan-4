@@ -1,5 +1,16 @@
 
-oid_section		= new_oids
+openssl_conf = openssl_init
+oid_section = new_oids
+
+[openssl_init]
+providers = provider_sect
+
+[provider_sect]
+default = default_sect
+
+[default_sect]
+activate = 1
+
 [ new_oids ]
 
 ################################################################################

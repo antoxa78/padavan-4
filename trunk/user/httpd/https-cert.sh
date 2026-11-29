@@ -85,6 +85,12 @@ create_cert() {
   }
 
   rm -f $SSL_EXT_FILE
+  local SAN_CN
+  if echo "$CN" | grep -qE '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
+    SAN_CN="IP:${CN}"
+  else
+    SAN_CN="DNS:${CN}"
+  fi
   cat > $SSL_EXT_FILE << EOF
 [ server ]
 basicConstraints=CA:FALSE
@@ -92,7 +98,7 @@ subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer:always
 extendedKeyUsage=serverAuth,clientAuth
 keyUsage=critical,digitalSignature,keyEncipherment
-subjectAltName=DNS:${CN},DNS:my.router
+subjectAltName=${SAN_CN},DNS:my.router
 EOF
 
   local C_PARAM="rsa:${RSA_BITS}"

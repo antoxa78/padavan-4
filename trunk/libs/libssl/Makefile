@@ -1,8 +1,8 @@
-SRC_NAME=openssl-1.1.1w
-SRC_URL=https://www.openssl.org/source/old/1.1.1/$(SRC_NAME).tar.gz
-SRC_SHA256=cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8
+SRC_NAME=openssl-3.5.9
+SRC_URL=https://github.com/openssl/openssl/releases/download/openssl-3.5.9/$(SRC_NAME).tar.gz
+SRC_SHA256=603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
 
-# openssl use CROSS_COMPILE prefix
+# openssl uses CROSS_COMPILE / --cross-compile-prefix
 CC = gcc
 AR = ar
 RANLIB = ranlib
@@ -18,10 +18,10 @@ CXXFLAGS := $(COPTS)
 OPENSSL_CIPHERS = no-capieng no-cms no-rfc3779 no-seed \
   no-ec2m no-err no-threads no-idea no-rc5 no-rmd160 \
   no-static-engine no-md2 no-sse2 no-dso no-ts no-mdc2 \
-  no-cast no-whirlpool no-sctp no-srp no-ssl2 no-ssl3 \
-  no-async no-blake2 no-hw-padlock no-aria no-hw \
+  no-cast no-whirlpool no-sctp no-srp no-ssl3 \
+  no-async no-blake2 no-aria \
   no-devcryptoeng no-ssl3-method no-tests no-sm2 \
-  no-sm3 no-sm4 no-afalgeng no-comp
+  no-sm3 no-sm4 no-afalgeng no-comp no-module
 
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_SSWAN),y)
 OPENSSL_CIPHERS += no-rc2
@@ -43,7 +43,6 @@ download_test:
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
 		tar -xf $(SRC_NAME).tar.gz; \
-		patch -d $(SRC_NAME) -p1 < $(SRC_NAME).patch; \
 	fi )
 
 config_test:
@@ -55,11 +54,13 @@ config_test:
 
 configure:
 	( cd $(SRC_NAME) ; \
+	CFLAGS="$(COPTS)" \
 	./Configure \
 		linux-mips32 \
 		shared \
 		--prefix=$(STAGEDIR) \
 		--openssldir=/etc/ssl \
+		--cross-compile-prefix=$(CROSS_COMPILE) \
 		$(OPENSSL_CIPHERS) ; \
 	)
 
@@ -82,4 +83,3 @@ romfs:
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_OPENSSL_EXE),y)
 	$(ROMFSINST) $(SRC_NAME)/apps/openssl /usr/bin/openssl
 endif
-
