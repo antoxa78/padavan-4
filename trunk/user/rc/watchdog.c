@@ -164,6 +164,7 @@ refresh_ntp(void)
 {
 	char *svcs[] = { "ntpd", NULL };
 	char *ntp_addr[2], *ntp_server;
+	int rc;
 
 	kill_services(svcs, 3, 1);
 
@@ -183,9 +184,23 @@ refresh_ntp(void)
 	ntp_server = (ntpc_server_idx) ? ntp_addr[1] : ntp_addr[0];
 	ntpc_server_idx = (ntpc_server_idx + 1) % 2;
 
-	eval("/usr/sbin/ntpd", "-qt", "-S", NTPC_DONE_SCRIPT, "-p", ntp_server);
-
 	logmessage("NTP Client", "Synchronizing time to %s.", ntp_server);
+
+	/*
+	 * BusyBox ntpd does not support the old "-qt" invocation.
+	 * Use a supported one-shot query with a timeout.  On success,
+	 * mark NTP ready so the watchdog stops retrying every 30 seconds.
+	 */
+	rc = eval("/usr/bin/timeout", "10",
+		  "/usr/sbin/ntpd", "-n", "-q", "-p", ntp_server);
+	if (rc == 0) {
+		int ntpc_counter = nvram_get_int("ntpc_counter");
+		nvram_set_int_temp("ntpc_counter", ntpc_counter + 1);
+		nvram_set_int("ntp_ready", 1);
+		logmessage("NTP Client", "System time synchronized.");
+	} else {
+		logmessage("NTP Client", "Time sync failed (rc=%d).", rc);
+	}
 }
 
 int
