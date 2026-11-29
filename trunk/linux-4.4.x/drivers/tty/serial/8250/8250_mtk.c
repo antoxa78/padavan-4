@@ -342,7 +342,13 @@ mtk8250_set_termios(struct uart_port *port, struct ktermios *termios,
 		mtk_dma_enable(up);
 #endif
 
-	serial8250_do_set_termios(port, termios, old);
+	/*
+	 * Preserve the requested baud rate; the generic 8250 code clamps it
+	 * to uartclk / 16, but MediaTek UARTs support higher rates.
+	 */
+	baud = tty_termios_baud_rate(termios);
+	serial8250_do_set_termios(port, termios, NULL);
+	tty_termios_encode_baud_rate(termios, baud, baud);
 
 	/*
 	 * Mediatek UARTs use an extra highspeed register (UART_MTK_HIGHS)
@@ -369,6 +375,11 @@ mtk8250_set_termios(struct uart_port *port, struct ktermios *termios,
 	 * interrupts disabled.
 	 */
 	spin_lock_irqsave(&port->lock, flags);
+
+	/*
+	 * Update the per-port timeout.
+	 */
+	uart_update_timeout(port, termios->c_cflag, baud);
 
 	/* set DLAB we have cval saved in up->lcr from the call to the core */
 	serial_port_out(port, UART_LCR, up->lcr | UART_LCR_DLAB);
