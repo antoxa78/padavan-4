@@ -574,9 +574,9 @@ create_hosts_lan(const char *lan_ipaddr, const char *lan_dname)
 	if (fp) {
 		fprintf(fp, "%s %s %s\n", "127.0.0.1", "localhost.localdomain", "localhost");
 		if (strlen(lan_dname) > 0)
-			fprintf(fp, "%s %s.%s %s\n", lan_ipaddr, lan_hname, lan_dname, lan_hname);
+			fprintf(fp, "%s %s.%s %s my.router\n", lan_ipaddr, lan_hname, lan_dname, lan_hname);
 		else
-			fprintf(fp, "%s %s\n", lan_ipaddr, lan_hname);
+			fprintf(fp, "%s %s my.router\n", lan_ipaddr, lan_hname);
 		fclose(fp);
 	}
 }

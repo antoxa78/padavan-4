@@ -956,6 +956,10 @@ host_header_is_allowed(const char *host)
 	if (!strcasecmp(normalized, "localhost"))
 		return 1;
 
+	/* Built-in local alias covered by the HTTPS certificate SAN. */
+	if (!strcasecmp(normalized, "my.router"))
+		return 1;
+
 	name = nvram_safe_get("computer_name");
 	if (name[0]) {
 		if (!strcasecmp(normalized, name))

@@ -46,6 +46,15 @@ configure:
 		--disable-imap \
 		--disable-sspi \
 		--disable-dict \
+		--disable-http \
+		--disable-ftp \
+		--disable-file \
+		--disable-ipfs \
+		--disable-mqtt \
+		--disable-smb \
+		--disable-websockets \
+		--disable-proxy \
+		--disable-http-auth \
 		--disable-ares \
 		--disable-debug \
 		--disable-curldebug \
