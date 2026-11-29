@@ -65,6 +65,10 @@ ifdef CONFIG_SMP
 OBJS += smp.o
 endif
 
+# Firmware build number is compiled into common_ex.o; rebuild all rc
+# objects when versions.inc changes.
+$(OBJS): $(ROOTDIR)/versions.inc
+
 all: $(OBJS) Makefile
 	$(CC) -o $(EXEC) $(OBJS) $(LDFLAGS)
 	$(STRIP) $(EXEC)
