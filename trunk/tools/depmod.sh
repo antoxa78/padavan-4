@@ -24,12 +24,14 @@ if [ ! -x "$depmod_bin" ]; then
 fi
 
 ipset_dir="${ROOTDIR}/user/ipset/ipset-7.11/kernel/net/netfilter"
-mkdir -p "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter/ipset"
-cp -f "$ipset_dir/xt_set.ko" "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter"
-cp -f "$ipset_dir/ipset/"*.ko "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter/ipset"
+if [ -f "$ipset_dir/xt_set.ko" ] ; then
+	mkdir -p "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter/ipset"
+	cp -f "$ipset_dir/xt_set.ko" "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter"
+	cp -f "$ipset_dir/ipset/"*.ko "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/net/netfilter/ipset"
+fi
 
-if [ "$CONFIG_FIRMWARE_INCLUDE_SFE" = "y" ] ; then
-	sfe_dir="${ROOTDIR}/user/shortcut-fe/shortcut-fe"
+sfe_dir="${ROOTDIR}/user/shortcut-fe/shortcut-fe"
+if [ "$CONFIG_FIRMWARE_INCLUDE_SFE" = "y" ] && [ -d "$sfe_dir" ] ; then
 	mkdir -p "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/sfe"
 	cp -f "$sfe_dir/"*.ko "${INSTALL_MOD_PATH}/lib/modules/${KERNELRELEASE}/kernel/sfe"
 fi

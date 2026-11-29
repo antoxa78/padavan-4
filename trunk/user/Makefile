@@ -125,8 +125,6 @@ dir_y						+= infosvr
 dir_y						+= inadyn
 dir_y						+= miniupnpd
 dir_y						+= dnsmasq
-dir_y						+= igmpproxy
-dir_y						+= udpxy
 dir_y						+= utils
 dir_y						+= lanauth
 dir_y						+= 802.1x
@@ -220,7 +218,6 @@ ifneq (,$(filter y,$(CONFIG_FIRMWARE_INCLUDE_NFSD) $(CONFIG_FIRMWARE_INCLUDE_NFS
 dir_y						+= rpcbind
 endif
 dir_y						+= optware
-dir_y						+= util-linux
 dir_$(FS_EXT_ENABLED)				+= e2fsprogs
 dir_$(FS_FAT_ENABLED)				+= dosfstools
 dir_$(FS_NTFS_ENABLED)				+= ntfs-3g
@@ -235,7 +232,6 @@ endif
 ifdef CONFIG_MTD_UBI
 ifneq ($(STORAGE_ENABLED),y)
 dir_y						+= optware
-dir_y						+= util-linux
 endif
 dir_y						+= mtd-utils
 endif

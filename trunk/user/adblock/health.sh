@@ -34,7 +34,7 @@ T0=$(cut -d' ' -f1 /proc/uptime)
 DNS_STATE="failed"
 i=0
 while [ "$i" -lt 2 ]; do
-    if timeout -t 5 nslookup example.com 127.0.0.1 >/dev/null 2>&1; then
+    if timeout 5 nslookup -type=a example.com 127.0.0.1 >/dev/null 2>&1; then
         DNS_STATE="ok"
         break
     fi

@@ -16,7 +16,9 @@ download_test:
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
 		tar xf $(SRC_NAME).tar.xz; \
-		patch -d $(SRC_NAME) -p1 -i ../no_docs_test.patch; \
+		sed -i 's/^SUBDIRS = lib docs src scripts/SUBDIRS = lib src scripts/' $(SRC_NAME)/Makefile.am $(SRC_NAME)/Makefile.in; \
+		sed -i 's/^DIST_SUBDIRS = .*/DIST_SUBDIRS = $$(SUBDIRS) tests packages include/' $(SRC_NAME)/Makefile.am $(SRC_NAME)/Makefile.in; \
+		sed -i '/(cd docs/d' $(SRC_NAME)/Makefile.am $(SRC_NAME)/Makefile.in; \
 	fi )
 
 config_test:

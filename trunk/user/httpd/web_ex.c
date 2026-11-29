@@ -240,7 +240,7 @@ sys_script(char *name)
 			putenv(path_env);
 			shell_escape_single(cmd_escaped, sizeof(cmd_escaped), SystemCmd);
 			/* Never let a console command block httpd forever. */
-			doSystem("timeout -t 120 sh -c '%s' >/tmp/syscmd.log 2>&1\n", cmd_escaped);
+			doSystem("timeout 120 sh -c '%s' >/tmp/syscmd.log 2>&1\n", cmd_escaped);
 			SystemCmd[0] = '\0';
 		} else {
 			system("echo -n > /tmp/syscmd.log\n");
