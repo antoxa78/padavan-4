@@ -79,7 +79,7 @@ KbdInteractiveAuthentication no
 AllowAgentForwarding no
 #AllowTcpForwarding yes
 #GatewayPorts no
-#X11Forwarding no
+X11Forwarding no
 #X11DisplayOffset 10
 #X11UseLocalhost yes
 #PermitTTY yes
@@ -94,7 +94,7 @@ AllowAgentForwarding no
 #UseDNS no
 PidFile /var/run/sshd.pid
 #MaxStartups 10:30:100
-#PermitTunnel no
+PermitTunnel no
 #ChrootDirectory none
 #VersionAddendum none
 

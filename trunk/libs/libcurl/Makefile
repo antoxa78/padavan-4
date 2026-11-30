@@ -1,6 +1,6 @@
-SRC_NAME=curl-8.16.0
-SRC_URL=https://curl.se/download/curl-8.16.0.tar.xz
-SRC_SHA256=40c8cddbcb6cc6251c03dea423a472a6cea4037be654ba5cf5dec6eb2d22ff1d
+SRC_NAME=curl-8.22.0
+SRC_URL=https://curl.se/download/curl-8.22.0.tar.xz
+SRC_SHA256=f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7
 
 LDFLAGS += -Wl,-rpath-link=$(STAGEDIR)/lib
 
