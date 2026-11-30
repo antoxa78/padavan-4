@@ -6,12 +6,24 @@ DIR=/etc/storage/adblock
 WORK=/tmp/adblock
 PID=/var/run/adblock-dnsmasq.pid
 
+# Serialize with update.sh and pause.sh.
+exec 8>"/tmp/adblock-state.lock"
+flock -x 8 || exit 1
+
 ipv6_enabled() {
 	case "$(nvram get ip6_service)" in
 		static|dhcp6|6in4|6to4|6rd) return 0 ;;
 		*) return 1 ;;
 	esac
 }
+
+# Clear the pause flag before restoring/restarting.  start.sh/watchdog
+# will then copy the persistent wildcard instead of emptying the live one.
+nvram set adblock_pause_until=0
+nvram set adblock_phase=resuming
+nvram set adblock_progress=""
+nvram set adblock_status="resuming DNS filtering..."
+nvram commit
 
 mkdir -p "$WORK"
 
@@ -38,7 +50,12 @@ if [ "$RESTORED" = "1" ]; then
     if [ "$(nvram get sw_mode)" = "3" ]; then
         # Restart so both the hosts lists and the live wildcard conf-file
         # are reloaded.
-        "$BIN/restart.sh" >/dev/null 2>&1
+        if ! "$BIN/restart.sh" >/dev/null 2>&1; then
+            nvram set adblock_phase=error
+            nvram set adblock_status="resume failed: DNS restart"
+            nvram commit
+            exit 1
+        fi
     else
         if [ -x /tmp/restart_dhcpd ]; then
             /tmp/restart_dhcpd >/dev/null 2>&1
@@ -49,15 +66,13 @@ if [ "$RESTORED" = "1" ]; then
         fi
     fi
     LINES=$(grep -c '^0\.0\.0\.0 ' "$WORK/hosts.v4")
-    nvram set adblock_pause_until=0
     nvram set adblock_phase=idle
     nvram set adblock_progress=""
     nvram set adblock_status="$LINES domains (resumed)"
     nvram commit
     logger -t adblock "resumed with $LINES domains"
 else
-    # No persisted list: clear the pause and let start.sh rebuild normally.
-    nvram set adblock_pause_until=0
-    nvram commit
+    # No persisted list: let start.sh rebuild normally.  The pause flag is
+    # already cleared above.
     "$BIN/start.sh" >/dev/null 2>&1
 fi
