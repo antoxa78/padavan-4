@@ -22,8 +22,13 @@ start() {   if grep -q 'mt76x3_ap' /proc/modules ; then
 	    sysctl -wq net.ipv4.neigh.eth2.delay_first_probe_time=1
 	    sysctl -wq net.ipv4.neigh.ra0.base_reachable_time_ms=10000
 	    sysctl -wq net.ipv4.neigh.ra0.delay_first_probe_time=1
+	    # iappd.sh is called on several Wi-Fi/service events.  Remove any
+	    # prior copy before adding, otherwise the ACCEPT rules accumulate
+	    # on every restart.
+	    while iptables -D INPUT -i br0 -p tcp --dport 3517 -j ACCEPT 2>/dev/null; do :; done
+	    while iptables -D INPUT -i br0 -p udp --dport 3517 -j ACCEPT 2>/dev/null; do :; done
 	    iptables -A INPUT -i br0 -p tcp --dport 3517 -j ACCEPT
-	    iptables -A INPUT -i br0 -p udp --dport 3517 -j ACCEPT 
+	    iptables -A INPUT -i br0 -p udp --dport 3517 -j ACCEPT
 }
 
 
