@@ -132,6 +132,16 @@ func_start()
 	# - ChallengeResponseAuthentication was renamed.
 	sed -i '/ssh_host_dsa_key/d; s/ChallengeResponseAuthentication/KbdInteractiveAuthentication/' "$sshd_config"
 
+	# Enforce safe forwarding defaults on existing configs.
+	sed -i -e 's/^#*X11Forwarding .*/X11Forwarding no/' \
+	       -e 's/^#*PermitTunnel .*/PermitTunnel no/' \
+	       -e 's/^#*AllowAgentForwarding .*/AllowAgentForwarding no/' \
+	       "$sshd_config"
+	for opt in "X11Forwarding no" "PermitTunnel no" "AllowAgentForwarding no"; do
+		key=${opt%% *}
+		grep -q "^$key " "$sshd_config" || echo "$opt" >> "$sshd_config"
+	done
+
 	touch /var/run/utmp
 
 	if [ -n "$1" ] ; then
