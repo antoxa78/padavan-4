@@ -58,7 +58,7 @@ clean:
 	rm -f *.o *~ httpd
 
 romfs:
-	$(ROMFSINST) /usr/sbin/httpd
+	$(ROMFSINST) -p +x /usr/sbin/httpd
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_HTTPS),y)
-	$(ROMFSINST) /usr/bin/https-cert.sh
+	$(ROMFSINST) -p +x /usr/bin/https-cert.sh
 endif
