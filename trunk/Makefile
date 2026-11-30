@@ -131,6 +131,7 @@ romfs.subdirs:
 .PHONY: romfs.post
 romfs.post:
 	-find $(ROMFSDIR)/. -name CVS | xargs -r rm -rf ; \
+	find $(ROMFSDIR) -type f -perm -0020 -perm -0100 -exec chmod g-w {} + ; \
 	$(ROOTDIR)/tools/strip-romfs.sh ; \
 	$(MAKEARCH) -C vendors romfs.post
 
