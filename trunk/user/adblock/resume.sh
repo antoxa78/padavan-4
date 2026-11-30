@@ -32,14 +32,21 @@ if [ -s "$DIR/hosts.gz" ]; then
 fi
 
 if [ "$RESTORED" = "1" ]; then
-    chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
+    cp -f "$DIR/wildcard.conf" "$WORK/wildcard.conf" 2>/dev/null || \
+        : > "$WORK/wildcard.conf"
+    chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6" "$WORK/wildcard.conf"
     if [ "$(nvram get sw_mode)" = "3" ]; then
-        # A SIGHUP reload of 165k hosts entries can leave DNS unresponsive
-        # for 20-30s.  A fresh resolver loads the same v4 list in a few
-        # seconds, so restart the AP-mode resolver.
+        # Restart so both the hosts lists and the live wildcard conf-file
+        # are reloaded.
         "$BIN/restart.sh" >/dev/null 2>&1
     else
-        killall -HUP dnsmasq 2>/dev/null
+        if [ -x /tmp/restart_dhcpd ]; then
+            /tmp/restart_dhcpd >/dev/null 2>&1
+        else
+            killall dnsmasq 2>/dev/null
+            sleep 1
+            /usr/sbin/dnsmasq
+        fi
     fi
     LINES=$(grep -c '^0\.0\.0\.0 ' "$WORK/hosts.v4")
     nvram set adblock_pause_until=0

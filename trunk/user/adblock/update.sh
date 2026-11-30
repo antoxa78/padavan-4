@@ -369,12 +369,18 @@ if [ "$PAUSE_NOW" -gt "$(date +%s)" ] 2>/dev/null; then
     rm -f "$WORK/hosts.v4.new" "$WORK/hosts.v6.new" "$WORK/hosts.gz.new"
     : > "$WORK/hosts.v4"
     : > "$WORK/hosts.v6"
-    chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
-    if [ "$(nvram get sw_mode)" = "3" ] && [ -s "$PID" ] &&
-            kill -0 "$(cat "$PID")" 2>/dev/null; then
-        kill -HUP "$(cat "$PID")" 2>/dev/null
+    : > "$WORK/wildcard.conf"
+    chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6" "$WORK/wildcard.conf"
+    if [ "$(nvram get sw_mode)" = "3" ]; then
+        "$BIN/restart.sh" >/dev/null 2>&1
     else
-        killall -HUP dnsmasq 2>/dev/null
+        if [ -x /tmp/restart_dhcpd ]; then
+            /tmp/restart_dhcpd >/dev/null 2>&1
+        else
+            killall dnsmasq 2>/dev/null
+            sleep 1
+            /usr/sbin/dnsmasq
+        fi
     fi
     nvram set adblock_phase=paused
     nvram set adblock_progress=""
@@ -407,6 +413,9 @@ fi
 # Swap in the new live lists.
 mv "$WORK/hosts.v4.new" "$WORK/hosts.v4"
 mv "$WORK/hosts.v6.new" "$WORK/hosts.v6"
+cp -f "$DIR/wildcard.conf" "$WORK/wildcard.conf" 2>/dev/null || \
+    : > "$WORK/wildcard.conf"
+chmod 644 "$WORK/wildcard.conf"
 rm -f "$WORK/hosts.gz.new" "$WORK/hosts.gz.bak"
 
 nvram set adblock_phase=applying

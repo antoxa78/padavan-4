@@ -34,6 +34,11 @@ if [ -f "$DIR/dnsmasq.conf" ]; then
         echo "resolv-file=/etc/storage/adblock/resolv.conf" >> "$DIR/dnsmasq.conf"
     grep -q '^conf-file=.*/options\.conf' "$DIR/dnsmasq.conf" || \
         echo "conf-file=$DIR/options.conf" >> "$DIR/dnsmasq.conf"
+    # Wildcard rules are loaded from the live copy so pause/resume can
+    # disable them without editing the persistent settings file.
+    sed -i '\|^conf-file=.*/wildcard\.conf$|d' "$DIR/dnsmasq.conf"
+    grep -q "^conf-file=$WORK/wildcard.conf$" "$DIR/dnsmasq.conf" || \
+        echo "conf-file=$WORK/wildcard.conf" >> "$DIR/dnsmasq.conf"
     if ipv6_enabled; then
         grep -q '^addn-hosts=.*hosts\.v6' "$DIR/dnsmasq.conf" || \
             echo "addn-hosts=$WORK/hosts.v6" >> "$DIR/dnsmasq.conf"
@@ -132,9 +137,10 @@ echo $$ > "$START_LOCK"
 trap 'rm -f "$START_LOCK"' EXIT
 
 if [ "$PAUSED" = "1" ]; then
-    # Paused: the resolver stays up, but both live lists are empty.
+    # Paused: the resolver stays up, but hosts and wildcard rules are empty.
     : > "$WORK/hosts.v4"
     : > "$WORK/hosts.v6"
+    : > "$WORK/wildcard.conf"
 else
     rm -f "$WORK/hosts"
 
@@ -172,8 +178,10 @@ else
     else
         : > "$WORK/hosts.v6"
     fi
+    cp -f "$DIR/wildcard.conf" "$WORK/wildcard.conf" 2>/dev/null || \
+        : > "$WORK/wildcard.conf"
 fi
-chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
+chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6" "$WORK/wildcard.conf"
 
 write_cron() {
     mkdir -p /etc/storage/cron/crontabs
@@ -314,7 +322,7 @@ else
         if ipv6_enabled; then
             echo "addn-hosts=$WORK/hosts.v6"
         fi
-        echo "conf-file=$DIR/wildcard.conf"
+        echo "conf-file=$WORK/wildcard.conf"
         echo "conf-file=$DIR/options.conf"
         echo "log-queries"
         echo "log-facility=/tmp/adblock-queries.log"

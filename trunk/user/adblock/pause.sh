@@ -17,16 +17,21 @@ case "$MIN" in ''|*[!0-9]*) MIN=60;; esac
 mkdir -p "$WORK"
 : > "$WORK/hosts.v4"
 : > "$WORK/hosts.v6"
-chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
+: > "$WORK/wildcard.conf"
+chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6" "$WORK/wildcard.conf"
 
+# Wildcard rules are read from conf-file only at startup, so a reload is
+# not enough: restart the resolver with the live wildcard file empty.
 if [ "$(nvram get sw_mode)" = "3" ]; then
-    if [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
-        kill -HUP "$(cat "$PID")" 2>/dev/null
-    else
-        "$BIN/restart.sh" >/dev/null 2>&1
-    fi
+    "$BIN/restart.sh" >/dev/null 2>&1
 else
-    killall -HUP dnsmasq 2>/dev/null
+    if [ -x /tmp/restart_dhcpd ]; then
+        /tmp/restart_dhcpd >/dev/null 2>&1
+    else
+        killall dnsmasq 2>/dev/null
+        sleep 1
+        /usr/sbin/dnsmasq
+    fi
 fi
 
 NOW=$(date +%s)
