@@ -11,10 +11,210 @@
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/main.css">
 <style>
+    /* ===== Adblock UI polish (cosmetic only) ===== */
+
+    /* Cards */
     .well { box-sizing: border-box; }
+    .round_bottom .well {
+        padding: 16px 18px !important;
+        border-radius: 8px;
+        border: 1px solid rgba(128, 128, 128, .28);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    }
+    .round_bottom .well > .clearfix:first-child {
+        padding-bottom: 8px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(128, 128, 128, .2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+    }
+    .round_bottom .well > .clearfix:first-child:before,
+    .round_bottom .well > .clearfix:first-child:after { display: none; }
+    .round_bottom .well > .clearfix:first-child > .pull-left,
+    .round_bottom .well > .clearfix:first-child > .pull-right { float: none; }
+    .round_bottom .well > .clearfix:first-child h4 { margin: 0 !important; }
+    .round_bottom .well > .clearfix:first-child .pull-right .btn + .btn,
+    .round_bottom .well > .clearfix:first-child .pull-right .btn + .label { margin-left: 4px; }
+
+    /* Headings */
+    .round_bottom .well h4 {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 24px;
+        letter-spacing: .1px;
+    }
+    .round_bottom .well h4 > i[class^="icon-"] {
+        opacity: .6;
+        margin-right: 4px;
+        vertical-align: -1px;
+    }
+    .round_bottom .well .adblock-subhead {
+        margin-top: 20px !important;
+        padding-top: 16px;
+        border-top: 1px solid rgba(128, 128, 128, .2);
+    }
+    .round_bottom .well > .clearfix:first-child > .pull-left > strong,
+    .round_bottom .well > .clearfix:first-child > strong {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    /* Intro / alerts */
+    .round_bottom .alert {
+        border-radius: 8px;
+        border-left-width: 4px;
+        padding: 10px 14px;
+        line-height: 1.55;
+        text-shadow: none;
+    }
+
+    /* Text helpers */
+    .round_bottom .muted { line-height: 1.55; }
+    .round_bottom .help-block {
+        font-size: 12px;
+        line-height: 1.55;
+        opacity: .85;
+        margin-top: 4px;
+    }
+    .round_bottom .help-inline { font-size: 12px; opacity: .85; }
+
+    /* Badges */
+    .round_bottom .label {
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .3px;
+        text-shadow: none;
+        line-height: 14px;
+    }
+
+    /* Buttons */
+    .round_bottom .btn {
+        border-radius: 6px;
+        font-weight: 500;
+        transition: filter .12s ease, box-shadow .12s ease, transform .05s ease;
+    }
+    .round_bottom .btn:hover { filter: brightness(.96); }
+    .round_bottom .btn:active { transform: translateY(1px); }
+    .round_bottom .btn-mini { padding: 2px 10px; font-size: 11.5px; }
+
+    /* Form controls */
+    .round_bottom select,
+    .round_bottom input[type="text"],
+    .round_bottom textarea {
+        border-radius: 6px;
+        box-sizing: border-box;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .round_bottom select.input { min-width: 150px; max-width: 100%; }
+    .round_bottom textarea {
+        padding: 8px 10px;
+        line-height: 1.5;
+        font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace !important;
+        font-size: 12px !important;
+    }
+    .round_bottom textarea.span12 { width: 100%; max-width: 100%; }
+    .round_bottom select:focus,
+    .round_bottom input[type="text"]:focus,
+    .round_bottom textarea:focus {
+        border-color: rgba(0, 136, 204, .8);
+        box-shadow: 0 0 0 3px rgba(0, 136, 204, .18);
+        outline: 0;
+    }
+    .round_bottom .btn:focus-visible,
+    .round_bottom input[type="checkbox"]:focus-visible {
+        outline: 2px solid rgba(0, 136, 204, .6);
+        outline-offset: 2px;
+    }
+    .round_bottom input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        cursor: pointer;
+        vertical-align: middle;
+    }
+
+    /* Tables */
+    .round_bottom .table th,
+    .round_bottom .table td { vertical-align: middle; }
+    .round_bottom .table-condensed th,
+    .round_bottom .table-condensed td {
+        padding: 9px 8px;
+        border-top: 1px solid rgba(128, 128, 128, .18);
+    }
+    .round_bottom .table-condensed tr:first-child > th,
+    .round_bottom .table-condensed tr:first-child > td { border-top: 0; }
+    .round_bottom .table th { font-weight: 600; }
+    .round_bottom .table thead th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        border-bottom: 2px solid rgba(128, 128, 128, .3);
+        opacity: .85;
+    }
+    .round_bottom .table tbody tr:hover > td,
+    .round_bottom .table tbody tr:hover > th { background-color: transparent; }
+
+    /* Button row at the bottom of a page */
+    .adblock-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(128, 128, 128, .2);
+    }
+    .adblock-actions .btn { margin: 0; padding: 7px 18px; }
+
+    @media (max-width: 760px) {
+        .round_bottom .well { padding: 12px 14px !important; }
+        .adblock-actions .btn { flex: 1 1 auto; }
+    }
+
+    /* ===== Diagnostics page specifics ===== */
     .adblock-status-line { margin-top: 6px; }
-    .recent-domain { font-family: 'Courier New', monospace; word-break: break-all; }
+    #blockedStats { font-variant-numeric: tabular-nums; }
+
+    /* Health table */
     #healthRows th { font-weight: 600; }
+    #healthRows td { word-break: break-word; font-variant-numeric: tabular-nums; }
+    #healthRows tr:hover > th,
+    #healthRows tr:hover > td { background-color: rgba(128, 128, 128, .07); }
+    #healthReason { border-radius: 6px; font-size: 12.5px; }
+
+    /* Recent blocked queries */
+    .recent-domain {
+        font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 12.5px;
+        word-break: break-all;
+    }
+    #recentRows td:first-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+    #recentRows td:nth-child(3) { font-size: 12px; opacity: .8; white-space: nowrap; }
+    #recentRows td:last-child { text-align: right; }
+    #recentRows tr:hover > td { background-color: rgba(128, 128, 128, .07); }
+    #recentEmpty { padding: 16px 8px 4px; text-align: center; font-style: italic; }
+
+    /* Domain test */
+    .round_bottom input[name="adblock_test_domain"] {
+        width: calc(100% - 96px);
+        max-width: 360px;
+        min-width: 140px;
+        margin: 0 6px 0 0;
+        vertical-align: middle;
+    }
+    .round_bottom input[name="adblock_test_domain"] + .btn { vertical-align: middle; margin: 0; }
+
+    /* Export / import */
+    .round_bottom .well textarea + .btn,
+    .round_bottom .well .btn + textarea { margin-top: 8px; }
+    .round_bottom .well textarea { margin-bottom: 0; }
+
+    /* Back link row */
+    .adblock-actions { border-top: 0; padding-top: 0; }
 </style>
 
 <script type="text/javascript" src="/jquery.js"></script>
@@ -443,7 +643,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Router &amp; health</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-signal"></i> Router &amp; health</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini" style="margin-right: 6px;" onclick="refreshHealth();"><i class="icon-refresh"></i> Refresh</button>
                                                 <span id="healthBadge" class="label">Unknown</span>
@@ -457,7 +657,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Recent blocked queries</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-ban-circle"></i> Recent blocked queries</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini" onclick="refreshHealth();"><i class="icon-refresh"></i> Refresh</button>
                                             </div>
@@ -478,7 +678,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
-                                        <h4 style="margin-top: 0;">Domain test</h4>
+                                        <h4 style="margin-top: 0;"><i class="icon-search"></i> Domain test</h4>
                                         <table class="table table-condensed" style="margin-bottom: 0;">
                                             <tr>
                                                 <th width="30%">Test domain</th>
@@ -500,7 +700,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Update log</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-file"></i> Update log</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini" onclick="viewLog();"><i class="icon-list-alt"></i> Show last 30 lines</button>
                                             </div>
@@ -511,7 +711,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Blocked queries</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-tasks"></i> Blocked queries</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini" onclick="refreshStats();"><i class="icon-refresh"></i> Refresh stats</button>
                                             </div>
@@ -522,12 +722,12 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
-                                        <h4 style="margin-top: 0;">Settings export</h4>
+                                        <h4 style="margin-top: 0;"><i class="icon-download-alt"></i> Settings export</h4>
                                         <button type="button" class="btn" onclick="exportSettings();">Export</button>
                                         <textarea rows="8" wrap="off" readonly class="span12"
                                                   style="margin-top: 6px; resize: vertical; font-family:'Courier New'; font-size:12px;"><% nvram_get_x("", "adblock_export"); %></textarea>
 
-                                        <h4 style="margin-top: 16px;">Settings import</h4>
+                                        <h4 class="adblock-subhead" style="margin-top: 16px;"><i class="icon-upload"></i> Settings import</h4>
                                         <textarea rows="8" wrap="off" spellcheck="false" class="span12"
                                                   name="adblock_import" placeholder="Paste an exported settings block here"
                                                   style="resize: vertical; font-family:'Courier New'; font-size:12px;"><% nvram_get_x("", "adblock_import"); %></textarea>
@@ -536,7 +736,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="row-fluid" style="margin: 0 0 20px; padding: 0 10px; box-sizing: border-box;">
-                                        <div class="span12" style="text-align: center;">
+                                        <div class="span12 adblock-actions" style="text-align: center;">
                                             <a class="btn" href="Advanced_Adblock_Content.asp"><i class="icon-arrow-left"></i> Back to Adblock settings</a>
                                         </div>
                                     </div>

@@ -11,29 +11,239 @@
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/main.css">
 <style>
+    /* ===== Adblock UI polish (cosmetic only) ===== */
+
+    /* Cards */
     .well { box-sizing: border-box; }
+    .round_bottom .well {
+        padding: 16px 18px !important;
+        border-radius: 8px;
+        border: 1px solid rgba(128, 128, 128, .28);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    }
+    .round_bottom .well > .clearfix:first-child {
+        padding-bottom: 8px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(128, 128, 128, .2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+    }
+    .round_bottom .well > .clearfix:first-child:before,
+    .round_bottom .well > .clearfix:first-child:after { display: none; }
+    .round_bottom .well > .clearfix:first-child > .pull-left,
+    .round_bottom .well > .clearfix:first-child > .pull-right { float: none; }
+    .round_bottom .well > .clearfix:first-child h4 { margin: 0 !important; }
+    .round_bottom .well > .clearfix:first-child .pull-right .btn + .btn,
+    .round_bottom .well > .clearfix:first-child .pull-right .btn + .label { margin-left: 4px; }
+
+    /* Headings */
+    .round_bottom .well h4 {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 24px;
+        letter-spacing: .1px;
+    }
+    .round_bottom .well h4 > i[class^="icon-"] {
+        opacity: .6;
+        margin-right: 4px;
+        vertical-align: -1px;
+    }
+    .round_bottom .well .adblock-subhead {
+        margin-top: 20px !important;
+        padding-top: 16px;
+        border-top: 1px solid rgba(128, 128, 128, .2);
+    }
+    .round_bottom .well > .clearfix:first-child > .pull-left > strong,
+    .round_bottom .well > .clearfix:first-child > strong {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    /* Intro / alerts */
+    .round_bottom .alert {
+        border-radius: 8px;
+        border-left-width: 4px;
+        padding: 10px 14px;
+        line-height: 1.55;
+        text-shadow: none;
+    }
+
+    /* Text helpers */
+    .round_bottom .muted { line-height: 1.55; }
+    .round_bottom .help-block {
+        font-size: 12px;
+        line-height: 1.55;
+        opacity: .85;
+        margin-top: 4px;
+    }
+    .round_bottom .help-inline { font-size: 12px; opacity: .85; }
+
+    /* Badges */
+    .round_bottom .label {
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .3px;
+        text-shadow: none;
+        line-height: 14px;
+    }
+
+    /* Buttons */
+    .round_bottom .btn {
+        border-radius: 6px;
+        font-weight: 500;
+        transition: filter .12s ease, box-shadow .12s ease, transform .05s ease;
+    }
+    .round_bottom .btn:hover { filter: brightness(.96); }
+    .round_bottom .btn:active { transform: translateY(1px); }
+    .round_bottom .btn-mini { padding: 2px 10px; font-size: 11.5px; }
+
+    /* Form controls */
+    .round_bottom select,
+    .round_bottom input[type="text"],
+    .round_bottom textarea {
+        border-radius: 6px;
+        box-sizing: border-box;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .round_bottom select.input { min-width: 150px; max-width: 100%; }
+    .round_bottom textarea {
+        padding: 8px 10px;
+        line-height: 1.5;
+        font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace !important;
+        font-size: 12px !important;
+    }
+    .round_bottom textarea.span12 { width: 100%; max-width: 100%; }
+    .round_bottom select:focus,
+    .round_bottom input[type="text"]:focus,
+    .round_bottom textarea:focus {
+        border-color: rgba(0, 136, 204, .8);
+        box-shadow: 0 0 0 3px rgba(0, 136, 204, .18);
+        outline: 0;
+    }
+    .round_bottom .btn:focus-visible,
+    .round_bottom input[type="checkbox"]:focus-visible {
+        outline: 2px solid rgba(0, 136, 204, .6);
+        outline-offset: 2px;
+    }
+    .round_bottom input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        cursor: pointer;
+        vertical-align: middle;
+    }
+
+    /* Tables */
+    .round_bottom .table th,
+    .round_bottom .table td { vertical-align: middle; }
+    .round_bottom .table-condensed th,
+    .round_bottom .table-condensed td {
+        padding: 9px 8px;
+        border-top: 1px solid rgba(128, 128, 128, .18);
+    }
+    .round_bottom .table-condensed tr:first-child > th,
+    .round_bottom .table-condensed tr:first-child > td { border-top: 0; }
+    .round_bottom .table th { font-weight: 600; }
+    .round_bottom .table thead th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        border-bottom: 2px solid rgba(128, 128, 128, .3);
+        opacity: .85;
+    }
+    .round_bottom .table tbody tr:hover > td,
+    .round_bottom .table tbody tr:hover > th { background-color: transparent; }
+
+    /* Button row at the bottom of a page */
+    .adblock-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(128, 128, 128, .2);
+    }
+    .adblock-actions .btn { margin: 0; padding: 7px 18px; }
+
+    @media (max-width: 760px) {
+        .round_bottom .well { padding: 12px 14px !important; }
+        .adblock-actions .btn { flex: 1 1 auto; }
+    }
+
+    /* ===== Settings page specifics ===== */
     .adblock-time input { box-sizing: border-box; }
-    .adblock-sources td { vertical-align: middle; }
-    .adblock-sources .src-url { font-size: 11px; word-break: break-all; }
-    .adblock-extra-row { margin-bottom: 6px; }
-    .adblock-extra-row input { width: 68%; }
-    .adblock-extra-row .extra-status { margin-left: 8px; font-size: 12px; }
-    .adblock-status-line { margin-top: 6px; }
-    .adblock-pause-row { display: flex; align-items: center; flex-wrap: wrap; }
-    .adblock-pause-row label { margin: 0 8px 0 0; font-weight: 600; }
-    .adblock-pause-row select { width: auto; margin: 0 10px 0 0; }
-    .adblock-pause-row .btn { margin: 0; }
     @media (max-width: 1000px) {
         .wrapper { width: auto; max-width: 100%; min-width: 0; }
     }
+
+    /* Status / schedule cards */
     .adblock-status-row { display: flex; flex-wrap: wrap; }
     .adblock-status-row > .span6 { display: flex; }
     .adblock-status-row .well { width: 100%; min-height: 132px; }
+    .adblock-status-line { margin-top: 6px; }
+    #blockedStats { font-variant-numeric: tabular-nums; }
+    #dirtyNotice { border-radius: 6px; font-size: 12.5px; }
     @media (max-width: 760px) {
         .adblock-status-row { display: block; }
         .adblock-status-row > .span6 { display: block; width: auto; float: none; margin-left: 0; }
         .adblock-status-row > .span6 + .span6 { margin-top: 10px; }
     }
+
+    /* Pause row */
+    .adblock-pause-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+    .adblock-pause-row label { margin: 0; font-weight: 600; }
+    .adblock-pause-row select { width: auto; margin: 0; }
+    .adblock-pause-row .btn { margin: 0; }
+
+    /* General table: tidy inputs */
+    .round_bottom input.input-mini {
+        width: 52px;
+        margin-bottom: 0;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .round_bottom .well select.input { margin-bottom: 0; }
+
+    /* Preset sources */
+    .adblock-sources td { vertical-align: middle; }
+    .adblock-sources tbody tr:hover > td { background-color: rgba(128, 128, 128, .07) !important; }
+    .adblock-sources .src-url {
+        font-size: 11px;
+        word-break: break-all;
+        margin-top: 2px;
+        font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    .adblock-sources .src-status { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    /* Extra sources */
+    .adblock-extra-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed rgba(128, 128, 128, .22);
+    }
+    .adblock-extra-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .adblock-extra-row input {
+        flex: 1 1 260px;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+    }
+    .adblock-extra-row .btn { margin: 0; }
+    .adblock-extra-row .extra-status { flex: 1 1 100%; margin-left: 2px; font-size: 12px; }
+    #noExtraSources { padding: 6px 0; font-style: italic; }
+    #extraSaveStatus { font-size: 12.5px; }
+
+    /* Final action bar */
+    .adblock-actions { margin-top: 4px; }
 </style>
 
 <script type="text/javascript" src="/jquery.js"></script>
@@ -886,7 +1096,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Pause filtering</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-time"></i> Pause filtering</h4>
                                             <span id="pauseBadge" class="label pull-right">Filtering on</span>
                                         </div>
                                         <div id="pauseIdle">
@@ -913,7 +1123,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
-                                        <h4 style="margin-top: 0;">General</h4>
+                                        <h4 style="margin-top: 0;"><i class="icon-cog"></i> General</h4>
                                         <table class="table table-condensed" style="margin-bottom: 0;">
                                             <tr>
                                                 <th width="35%">Adblock enabled</th>
@@ -957,7 +1167,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Preset sources</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-list"></i> Preset sources</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini btn-primary" onclick="saveSettings();"><i class="icon-ok icon-white"></i> Apply</button>
                                                 <button type="button" class="btn btn-mini" onclick="defaultPresets();">Defaults</button>
@@ -986,7 +1196,7 @@ function done_validating(action) {
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
                                         <div class="clearfix">
-                                            <h4 class="pull-left" style="margin-top: 0;">Extra source URLs</h4>
+                                            <h4 class="pull-left" style="margin-top: 0;"><i class="icon-globe"></i> Extra source URLs</h4>
                                             <div class="pull-right">
                                                 <button type="button" class="btn btn-mini" onclick="addExtraSource('');"><i class="icon-plus"></i> Add source</button>
                                             </div>
@@ -997,7 +1207,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
-                                        <h4 style="margin-top: 0;">Custom rules</h4>
+                                        <h4 style="margin-top: 0;"><i class="icon-edit"></i> Custom rules</h4>
                                         <table class="table table-condensed" style="margin-bottom: 0;">
                                             <tr>
                                                 <th>Custom blocked domains <span class="muted">(one per line)</span></th>
@@ -1034,7 +1244,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="well" style="margin: 0 10px 10px; padding: 12px;">
-                                        <h4 style="margin-top: 0;">DNS protection</h4>
+                                        <h4 style="margin-top: 0;"><i class="icon-lock"></i> DNS protection</h4>
                                         <table class="table table-condensed" style="margin-bottom: 0;">
                                             <tr>
                                                 <th width="45%">Block DNS-over-HTTPS providers</th>
@@ -1071,7 +1281,7 @@ function done_validating(action) {
                                     </div>
 
                                     <div class="row-fluid" style="margin: 0 10px 20px;">
-                                        <div class="span12" style="text-align: center;">
+                                        <div class="span12 adblock-actions" style="text-align: center;">
                                             <button type="button" class="btn btn-primary" onclick="saveSettings();"><i class="icon-ok icon-white"></i> Save settings</button>
                                             <button type="button" class="btn" onclick="updateNow();"><i class="icon-refresh"></i> Update list</button>
                                             <button type="button" class="btn" onclick="resetDefaults();"><i class="icon-repeat"></i> Restore defaults</button>
