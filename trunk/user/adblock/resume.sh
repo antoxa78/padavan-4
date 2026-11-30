@@ -34,11 +34,10 @@ fi
 if [ "$RESTORED" = "1" ]; then
     chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
     if [ "$(nvram get sw_mode)" = "3" ]; then
-        if [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
-            kill -HUP "$(cat "$PID")" 2>/dev/null
-        else
-            "$BIN/restart.sh" >/dev/null 2>&1
-        fi
+        # A SIGHUP reload of 165k hosts entries can leave DNS unresponsive
+        # for 20-30s.  A fresh resolver loads the same v4 list in a few
+        # seconds, so restart the AP-mode resolver.
+        "$BIN/restart.sh" >/dev/null 2>&1
     else
         killall -HUP dnsmasq 2>/dev/null
     fi
