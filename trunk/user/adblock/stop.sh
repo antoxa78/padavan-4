@@ -1,4 +1,5 @@
 #!/bin/sh
+BIN=$(cd "$(dirname "$0")" && pwd)
 DIR=/etc/storage/adblock
 PID=/var/run/adblock-dnsmasq.pid
 CRON=/etc/storage/cron/crontabs/admin
@@ -45,6 +46,7 @@ else
         /usr/sbin/dnsmasq
     fi
 fi
+[ -x "$BIN/dns6.sh" ] && "$BIN/dns6.sh" remove >/dev/null 2>&1
 nvram set adblock_status="disabled"
 nvram set adblock_phase=disabled
 nvram set adblock_progress=""

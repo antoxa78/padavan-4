@@ -1257,13 +1257,23 @@ function done_validating(action) {
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <th>Intercept client DNS (AP mode)</th>
+                                                <th>Intercept client DNS (IPv4, AP mode)</th>
                                                 <td>
                                                     <select name="adblock_dns_redirect" class="input">
                                                         <option value="1" <% nvram_match_x("", "adblock_dns_redirect", "1", "selected"); %>>Enabled</option>
                                                         <option value="0" <% nvram_match_x("", "adblock_dns_redirect", "0", "selected"); %>>Disabled</option>
                                                     </select>
                                                     <div class="help-block">Redirects DNS sent by clients on this AP through Adblock using bridge netfilter. Disable if clients should use their own DNS server.</div>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th>Block IPv6 DNS (AP mode)</th>
+                                                <td>
+                                                    <select name="adblock_dns6_block" class="input">
+                                                        <option value="1" <% nvram_match_x("", "adblock_dns6_block", "1", "selected"); %>>Enabled</option>
+                                                        <option value="0" <% nvram_match_x("", "adblock_dns6_block", "0", "selected"); %>>Disabled</option>
+                                                    </select>
+                                                    <div class="help-block">Drops plain IPv6 DNS from clients on this AP's SSIDs at the bridge so they fall back to IPv4 DNS. Covers main and guest SSIDs; does not affect clients on the upstream Wi-Fi or encrypted DNS.</div>
                                                 </td>
                                             </tr>
                                             <tr>
@@ -1277,7 +1287,7 @@ function done_validating(action) {
                                                 </td>
                                             </tr>
                                         </table>
-                                        <p class="muted" style="margin-bottom: 0;">DoH and rebind options are applied when you press <strong>Update list</strong>. DNS interception is applied when you save settings.</p>
+                                        <p class="muted" style="margin-bottom: 0;">DoH and rebind options are applied when you press <strong>Update list</strong>. DNS interception and IPv6 DNS blocking are applied when you save settings.</p>
                                     </div>
 
                                     <div class="row-fluid" style="margin: 0 10px 20px;">

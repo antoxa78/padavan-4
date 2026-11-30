@@ -31,6 +31,12 @@ if [ "$(nvram get adblock_enable)" = "0" ]; then
     exit 0
 fi
 
+# Wi-Fi restarts can flush the bridge filter table.  Re-assert the optional
+# IPv6 DNS guard without disturbing a healthy resolver.
+if [ "$(nvram get sw_mode)" = "3" ] && [ -x "$BIN/dns6.sh" ]; then
+    "$BIN/dns6.sh" sync >/dev/null 2>&1
+fi
+
 # The AP uplink can come up after Adblock starts.  Follow the live gateway
 # without restarting the resolver when the upstream changes.
 if [ "$(nvram get sw_mode)" = "3" ] && [ -x "$BIN/upstream.sh" ]; then

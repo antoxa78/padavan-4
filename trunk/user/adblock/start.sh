@@ -80,6 +80,7 @@ fi
 [ -z "$(nvram get adblock_doh_block)" ] && nvram set adblock_doh_block=1
 [ -z "$(nvram get adblock_rebind)" ] && nvram set adblock_rebind=0
 [ -z "$(nvram get adblock_dns_redirect)" ] && nvram set adblock_dns_redirect=1
+[ -z "$(nvram get adblock_dns6_block)" ] && nvram set adblock_dns6_block=1
 [ -z "$(nvram get wifi_sched_override_until)" ] && nvram set wifi_sched_override_until=0
 [ -z "$(nvram get reboot_sched_enable)" ] && nvram set reboot_sched_enable=0
 [ -z "$(nvram get reboot_sched_time)" ] && nvram set reboot_sched_time="04:30"
@@ -284,6 +285,7 @@ if [ "$SW_MODE" = "3" ]; then
         iptables -t nat -D PREROUTING -i br0 -p tcp --dport 53 -j REDIRECT --to-ports 53 2>/dev/null
         ip6tables -D FORWARD -i br0 -p udp --dport 53 -j DROP 2>/dev/null
         ip6tables -D FORWARD -i br0 -p tcp --dport 53 -j DROP 2>/dev/null
+        [ -x "$BIN/dns6.sh" ] && "$BIN/dns6.sh" remove >/dev/null 2>&1
         exit 1
     fi
 
@@ -314,9 +316,17 @@ if [ "$SW_MODE" = "3" ]; then
         sysctl -w net.bridge.bridge-nf-call-ip6tables=0 >/dev/null 2>&1
     fi
 
+    # The AP has no IPv6 resolver.  When enabled, drop plain IPv6 DNS at the
+    # bridge so clients fall back to IPv4 DNS and Adblock can filter it.
+    if [ -x "$BIN/dns6.sh" ]; then
+        "$BIN/dns6.sh" sync >/dev/null 2>&1 || \
+            logger -t adblock "could not apply the IPv6 DNS block"
+    fi
+
     finish "AP mode"
 else
     # Router mode: use the firmware's own dnsmasq.
+    [ -x "$BIN/dns6.sh" ] && "$BIN/dns6.sh" remove >/dev/null 2>&1
     DNSMASQ_CONF=/etc/storage/dnsmasq/dnsmasq.conf
     [ -f "$DNSMASQ_CONF" ] || : > "$DNSMASQ_CONF"
     grep -q 'adblock/dnsmasq.d' "$DNSMASQ_CONF" 2>/dev/null || \

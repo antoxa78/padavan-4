@@ -110,6 +110,18 @@ else
     PAUSE_STATE="active"
 fi
 
+DNS6_STATE="disabled"
+if [ "$SW" != "3" ]; then
+    DNS6_STATE="n/a"
+elif [ "$(nvram get adblock_enable)" = "1" ] && \
+        [ "$(nvram get adblock_dns6_block)" = "1" ]; then
+    if /usr/sbin/adblock/dns6.sh status >/dev/null 2>&1; then
+        DNS6_STATE="enabled"
+    else
+        DNS6_STATE="degraded"
+    fi
+fi
+
 BUSY=0
 BUSY_REASON="Adblock is still starting; the page will refresh automatically."
 for L in start.lock update.lock; do
@@ -151,6 +163,7 @@ DNS query|$DNS_MS ms ($DNS_STATE)
 Gateway latency|$PING_TEXT
 Blocklist|$DOMAINS domains
 Filtering|$PAUSE_STATE
+IPv6 DNS block|$DNS6_STATE
 Memory|$MEM
 Load average|$LOAD
 Uptime|$UPTIME

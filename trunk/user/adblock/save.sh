@@ -87,6 +87,9 @@ nvram set adblock_rebind="$REBIND"
 DNS_REDIRECT=$(nvram get adblock_dns_redirect)
 case "$DNS_REDIRECT" in 0|1) ;; *) DNS_REDIRECT=1;; esac
 nvram set adblock_dns_redirect="$DNS_REDIRECT"
+DNS6_BLOCK=$(nvram get adblock_dns6_block)
+case "$DNS6_BLOCK" in 0|1) ;; *) DNS6_BLOCK=1;; esac
+nvram set adblock_dns6_block="$DNS6_BLOCK"
 
 {
     echo "# Generated resolver options."

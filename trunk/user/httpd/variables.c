@@ -314,6 +314,7 @@
 			{"adblock_doh_block", "", NULL, EVM_BLOCK_UNSAFE},
 			{"adblock_rebind", "", NULL, EVM_BLOCK_UNSAFE},
 			{"adblock_dns_redirect", "", NULL, EVM_BLOCK_UNSAFE},
+			{"adblock_dns6_block", "", NULL, EVM_BLOCK_UNSAFE},
 			{"wifi_sched_override_minutes", "", NULL, EVM_BLOCK_UNSAFE},
 			{"sqm_enable", "", NULL, EVM_BLOCK_UNSAFE},
 			{"sqm_upload_mbps", "", NULL, EVM_BLOCK_UNSAFE},

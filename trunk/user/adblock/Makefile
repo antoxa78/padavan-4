@@ -22,6 +22,7 @@ romfs:
 	$(ROMFSINST) /usr/sbin/adblock/health.sh
 	$(ROMFSINST) /usr/sbin/adblock/allow.sh
 	$(ROMFSINST) /usr/sbin/adblock/restart.sh
+	$(ROMFSINST) -p +x /usr/sbin/adblock/dns6.sh
 	$(ROMFSINST) /usr/sbin/adblock/stop.sh
 	$(ROMFSINST) /usr/sbin/adblock/stats.sh
 	$(ROMFSINST) -p +x /usr/sbin/adblock/stats_collect.sh
