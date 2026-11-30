@@ -4,6 +4,13 @@
 mkdir -p /tmp/dnsmasq.dom
 logger -t "autostart" "Created /tmp/dnsmasq.dom/ to prevent dnsmasq startup failure"
 
+if [ "$(nvram get http_passwd)" = "admin" ]; then
+	logger -t "autostart" "WARNING: default router admin password is in use"
+fi
+if [ "$(nvram get rt_wpa_psk)" = "1234567890" ] || [ "$(nvram get wl_wpa_psk)" = "1234567890" ]; then
+	logger -t "autostart" "WARNING: default Wi-Fi PSK is in use"
+fi
+
 smartdns_conf="/etc/storage/smartdns_custom.conf"
 dnsmasq_Conf="/etc/storage/dnsmasq/dnsmasq.conf"
 smartdns_Ini="/etc/storage/smartdns_conf.ini"

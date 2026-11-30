@@ -649,6 +649,10 @@ start_lan(int is_ap_mode, int do_wait)
 #endif
 
 	config_bridge(is_ap_mode);
+
+	/* AP mode skips the firewall/WAN path; load SFE explicitly. */
+	if (is_ap_mode && nvram_get_int("sfe_enable"))
+		reload_nat_modules();
 }
 
 void

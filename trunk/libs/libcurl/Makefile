@@ -5,6 +5,9 @@ SRC_SHA256=40c8cddbcb6cc6251c03dea423a472a6cea4037be654ba5cf5dec6eb2d22ff1d
 LDFLAGS += -Wl,-rpath-link=$(STAGEDIR)/lib
 
 all: download_test extract_test config_test
+	# Force reinstall when the library is rebuilt, so the image does not
+	# keep a stale libcurl from stage/.
+	rm -f $(STAGEDIR)/.installed_libcurl
 	$(MAKE) -j$(HOST_NCPU) -C $(SRC_NAME)
 
 download_test:
