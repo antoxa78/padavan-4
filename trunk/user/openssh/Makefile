@@ -1,6 +1,6 @@
-SRC_NAME=openssh-9.9p2
-SRC_URL=https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/$(SRC_NAME).tar.gz
-SRC_SHA256=91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673
+SRC_NAME=openssh-10.6p2
+SRC_URL=https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/$(SRC_NAME).tar.gz
+SRC_SHA256=9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b
 
 CFLAGS += -ffunction-sections -fdata-sections
 LDFLAGS += -Wl,--gc-sections
@@ -19,7 +19,7 @@ download_test:
 extract_test:
 	( if [ ! -d $(SRC_NAME) ]; then \
 		tar xzf $(SRC_NAME).tar.gz; \
-		patch -d $(SRC_NAME) -p1 -i ../openssh-orig.patch; \
+		patch -d $(SRC_NAME) -p1 -i ../openssh-10.6p2.patch; \
 	fi )
 
 config_test:
@@ -74,6 +74,7 @@ ifeq ($(CONFIG_FIRMWARE_INCLUDE_OPENSSH),y)
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/ssh-keygen /usr/bin/ssh-keygen
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/sshd /usr/sbin/sshd
 	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/sshd-session /usr/libexec/sshd-session
+	$(ROMFSINST) $(THISDIR)/$(SRC_NAME)/sshd-auth /usr/libexec/sshd-auth
 	$(ROMFSINST) -p +x /usr/bin/sshd.sh
 endif
 	mkdir -p $(INSTALLDIR)/usr/libexec

@@ -1,0 +1,239 @@
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -221,50 +221,50 @@
+ 	$(RANLIB) $@
+ 
+ ssh$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHOBJS)
+-	$(LD) -o $@ $(SSHOBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(GSSLIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHOBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(GSSLIBS) $(CHANNELLIBS)
+ 
+ sshd$(EXEEXT): libssh.a	$(LIBCOMPAT) $(SSHDOBJS)
+-	$(LD) -o $@ $(SSHDOBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHDOBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(CHANNELLIBS)
+ 
+ sshd-session$(EXEEXT): libssh.a	$(LIBCOMPAT) $(SSHD_SESSION_OBJS)
+-	$(LD) -o $@ $(SSHD_SESSION_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(GSSLIBS) $(K5LIBS) $(CHANNELLIBS) $(LIBWTMPDB)
++	$(LD) -o $@ $(SSHD_SESSION_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(GSSLIBS) $(K5LIBS) $(CHANNELLIBS) $(LIBWTMPDB)
+ 
+ sshd-auth$(EXEEXT): libssh.a $(LIBCOMPAT) $(SSHD_AUTH_OBJS)
+-	$(LD) -o $@ $(SSHD_AUTH_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(GSSLIBS) $(K5LIBS) $(CHANNELLIBS) $(LIBWTMPDB)
++	$(LD) -o $@ $(SSHD_AUTH_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(SSHDLIBS) $(LIBS) $(GSSLIBS) $(K5LIBS) $(CHANNELLIBS) $(LIBWTMPDB)
+ 
+ scp$(EXEEXT): $(LIBCOMPAT) libssh.a $(SCP_OBJS)
+-	$(LD) -o $@ $(SCP_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS)
++	$(LD) -o $@ $(SCP_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS)
+ 
+ ssh-add$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHADD_OBJS)
+-	$(LD) -o $@ $(SSHADD_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHADD_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
+ 
+ ssh-agent$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHAGENT_OBJS)
+-	$(LD) -o $@ $(SSHAGENT_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHAGENT_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
+ 
+ ssh-keygen$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHKEYGEN_OBJS)
+-	$(LD) -o $@ $(SSHKEYGEN_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHKEYGEN_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
+ 
+ ssh-keysign$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHKEYSIGN_OBJS)
+-	$(LD) -o $@ $(SSHKEYSIGN_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHKEYSIGN_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
+ 
+ ssh-pkcs11-helper$(EXEEXT): $(LIBCOMPAT) libssh.a $(P11HELPER_OBJS)
+-	$(LD) -o $@ $(P11HELPER_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(P11HELPER_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
+ 
+ ssh-sk-helper$(EXEEXT): $(LIBCOMPAT) libssh.a $(SKHELPER_OBJS)
+-	$(LD) -o $@ $(SKHELPER_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(LIBS) $(LIBFIDO2) $(CHANNELLIBS)
++	$(LD) -o $@ $(SKHELPER_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(LIBS) $(LIBFIDO2) $(CHANNELLIBS)
+ 
+ ssh-keyscan$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSHKEYSCAN_OBJS)
+-	$(LD) -o $@ $(SSHKEYSCAN_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat -lssh $(LIBS) $(CHANNELLIBS)
++	$(LD) -o $@ $(SSHKEYSCAN_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat libssh.a $(LIBS) $(CHANNELLIBS)
+ 
+ sftp-server$(EXEEXT): $(LIBCOMPAT) libssh.a $(SFTPSERVER_OBJS)
+-	$(LD) -o $@ $(SFTPSERVER_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat -lssh $(LIBS)
++	$(LD) -o $@ $(SFTPSERVER_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat libssh.a $(LIBS)
+ 
+ sftp$(EXEEXT): $(LIBCOMPAT) libssh.a $(SFTP_OBJS)
+-	$(LD) -o $@ $(SFTP_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(LIBEDIT)
++	$(LD) -o $@ $(SFTP_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(LIBEDIT)
+ 
+ # test driver for the loginrec code - not built by default
+ logintest: logintest.o $(LIBCOMPAT) libssh.a loginrec.o
+-	$(LD) -o $@ logintest.o $(LDFLAGS) loginrec.o -lopenbsd-compat -lssh $(LIBS)
++	$(LD) -o $@ logintest.o $(LDFLAGS) loginrec.o -lopenbsd-compat libssh.a $(LIBS)
+ 
+ # compile libssh objects with -fPIC for use in the sk_libfido2 shared library
+ LIBSSH_PIC_OBJS=$(LIBSSH_OBJS:.o=.lo)
+@@ -564,27 +564,27 @@
+ 
+ regress/modpipe$(EXEEXT): $(srcdir)/regress/modpipe.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/modpipe.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ regress/timestamp$(EXEEXT): $(srcdir)/regress/timestamp.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/timestamp.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ regress/setuid-allowed$(EXEEXT): $(srcdir)/regress/setuid-allowed.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/setuid-allowed.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ regress/netcat$(EXEEXT): $(srcdir)/regress/netcat.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/netcat.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ regress/check-perm$(EXEEXT): $(srcdir)/regress/check-perm.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/check-perm.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ regress/mkdtemp$(EXEEXT): $(srcdir)/regress/mkdtemp.c $(REGRESSLIBS)
+ 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(srcdir)/regress/mkdtemp.c \
+-	$(LDFLAGS) -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	$(LDFLAGS) libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_HELPER_OBJS=\
+ 	regress/unittests/test_helper/test_helper.o \
+@@ -608,7 +608,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_SSHBUF_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_SSHKEY_OBJS=\
+ 	regress/unittests/sshkey/test_fuzz.o \
+@@ -622,7 +622,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_SSHKEY_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_SSHSIG_OBJS=\
+ 	sshsig.o \
+@@ -633,7 +633,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_SSHSIG_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_BITMAP_OBJS=\
+ 	regress/unittests/bitmap/tests.o
+@@ -642,7 +642,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_BITMAP_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_AUTHOPT_OBJS=\
+ 	regress/unittests/authopt/tests.o \
+@@ -654,7 +654,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_AUTHOPT_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_CONVERSION_OBJS=\
+ 	regress/unittests/conversion/tests.o
+@@ -664,7 +664,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_CONVERSION_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_KEX_OBJS=\
+ 	regress/unittests/kex/tests.o \
+@@ -676,7 +676,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_KEX_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_HOSTKEYS_OBJS=\
+ 	regress/unittests/hostkeys/tests.o \
+@@ -688,7 +688,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_HOSTKEYS_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_MATCH_OBJS=\
+ 	regress/unittests/match/tests.o
+@@ -698,7 +698,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_MATCH_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_CRYPTO_OBJS=\
+ 	regress/unittests/crypto/test_ed25519.o \
+@@ -713,7 +713,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_CRYPTO_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_MISC_OBJS=\
+ 	regress/unittests/misc/tests.o \
+@@ -732,7 +732,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_MISC_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_SERVCONF_OBJS=\
+ 	regress/unittests/servconf/tests.o \
+@@ -745,7 +745,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_SERVCONF_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ UNITTESTS_TEST_UTF8_OBJS=\
+ 	regress/unittests/utf8/tests.o
+@@ -755,7 +755,7 @@
+     regress/unittests/test_helper/libtest_helper.a libssh.a
+ 	$(LD) -o $@ $(LDFLAGS) $(UNITTESTS_TEST_UTF8_OBJS) \
+ 	    regress/unittests/test_helper/libtest_helper.a \
+-	    -lssh -lopenbsd-compat -lssh -lopenbsd-compat $(TESTLIBS)
++	    libssh.a -lopenbsd-compat libssh.a -lopenbsd-compat $(TESTLIBS)
+ 
+ # These all need to be compiled -fPIC, so they are treated differently.
+ SK_DUMMY_OBJS=\
+@@ -779,7 +779,7 @@
+ ssh-verify-attestation: regress/misc/ssh-verify-attestation/ssh-verify-attestation$(EXEEXT)
+ 
+ regress/misc/ssh-verify-attestation/ssh-verify-attestation$(EXEEXT): $(LIBCOMPAT) libssh.a $(SSH_VERIFY_ATTESTATION_OBJS)
+-	$(LD) -o $@ $(SSH_VERIFY_ATTESTATION_OBJS) $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS) $(LIBFIDO2)
++	$(LD) -o $@ $(SSH_VERIFY_ATTESTATION_OBJS) $(LDFLAGS) libssh.a -lopenbsd-compat $(LIBS) $(CHANNELLIBS) $(LIBFIDO2)
+ 
+ 
+ regress-binaries: regress-prep $(LIBCOMPAT) \
+--- a/pathnames.h
++++ b/pathnames.h
+@@ -40,7 +40,7 @@
+ #define _PATH_HOST_RSA_KEY_FILE		SSHDIR "/ssh_host_rsa_key"
+ #define _PATH_HOST_ED25519_KEY_FILE	SSHDIR "/ssh_host_ed25519_key"
+ #define _PATH_HOST_MLDSA44_ED25519_KEY_FILE SSHDIR "/ssh_host_mldsa44_ed25519_key"
+-#define _PATH_DH_MODULI			SSHDIR "/moduli"
++#define _PATH_DH_MODULI			"/etc_ro/ssh/moduli"
+ 
+ #ifndef _PATH_SSH_PROGRAM
+ #define _PATH_SSH_PROGRAM		"/usr/bin/ssh"

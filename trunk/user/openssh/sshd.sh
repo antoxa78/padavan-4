@@ -128,7 +128,7 @@ func_start()
 	fi
 
 	# Migrate configs created by OpenSSH 8.x:
-	# - DSA host keys are unsupported by 9.9;
+	# - DSA host keys are unsupported by 10.x;
 	# - ChallengeResponseAuthentication was renamed.
 	sed -i '/ssh_host_dsa_key/d; s/ChallengeResponseAuthentication/KbdInteractiveAuthentication/' "$sshd_config"
 
