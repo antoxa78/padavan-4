@@ -39,6 +39,12 @@ if [ -f "$DIR/dnsmasq.conf" ]; then
     sed -i '\|^conf-file=.*/wildcard\.conf$|d' "$DIR/dnsmasq.conf"
     grep -q "^conf-file=$WORK/wildcard.conf$" "$DIR/dnsmasq.conf" || \
         echo "conf-file=$WORK/wildcard.conf" >> "$DIR/dnsmasq.conf"
+    # Tune resolver limits without changing filtering behavior.
+    sed -i 's/^cache-size=.*/cache-size=2000/' "$DIR/dnsmasq.conf"
+    grep -q '^cache-size=' "$DIR/dnsmasq.conf" || \
+        echo "cache-size=2000" >> "$DIR/dnsmasq.conf"
+    grep -q '^dns-forward-max=' "$DIR/dnsmasq.conf" || \
+        echo "dns-forward-max=300" >> "$DIR/dnsmasq.conf"
     if ipv6_enabled; then
         grep -q '^addn-hosts=.*hosts\.v6' "$DIR/dnsmasq.conf" || \
             echo "addn-hosts=$WORK/hosts.v6" >> "$DIR/dnsmasq.conf"
