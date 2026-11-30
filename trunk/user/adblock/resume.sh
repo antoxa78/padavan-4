@@ -6,14 +6,25 @@ DIR=/etc/storage/adblock
 WORK=/tmp/adblock
 PID=/var/run/adblock-dnsmasq.pid
 
+ipv6_enabled() {
+	case "$(nvram get ip6_service)" in
+		static|dhcp6|6in4|6to4|6rd) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
 mkdir -p "$WORK"
 
 RESTORED=0
 if [ -s "$DIR/hosts.gz" ]; then
     if gzip -dc "$DIR/hosts.gz" > "$WORK/hosts.v4.tmp" 2>/dev/null && [ -s "$WORK/hosts.v4.tmp" ]; then
         mv "$WORK/hosts.v4.tmp" "$WORK/hosts.v4"
-        sed 's/^0\.0\.0\.0 /::1 /' "$WORK/hosts.v4" > "$WORK/hosts.v6.tmp" 2>/dev/null &&
-            mv "$WORK/hosts.v6.tmp" "$WORK/hosts.v6"
+        if ipv6_enabled; then
+            sed 's/^0\.0\.0\.0 /::1 /' "$WORK/hosts.v4" > "$WORK/hosts.v6.tmp" 2>/dev/null &&
+                mv "$WORK/hosts.v6.tmp" "$WORK/hosts.v6"
+        else
+            : > "$WORK/hosts.v6"
+        fi
         RESTORED=1
     else
         rm -f "$WORK/hosts.v4.tmp"

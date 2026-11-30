@@ -11,6 +11,13 @@ LOG=/tmp/adblock-update.log
 QLOG=/tmp/adblock-queries.log
 CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
+ipv6_enabled() {
+	case "$(nvram get ip6_service)" in
+		static|dhcp6|6in4|6to4|6rd) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
 mkdir -p "$WORK"
 exec >> "$LOG" 2>&1
 
@@ -315,9 +322,15 @@ for d in example.com google.com github.com raw.githubusercontent.com apple.com m
 done
 chmod 644 "$WORK/hosts.v4.new"
 
-# Build the matching IPv6 blocklist with sed (fast, no awk).
-sed 's/^0\.0\.0\.0 /::1 /' "$WORK/hosts.v4.new" > "$WORK/hosts.v6.new" ||
-    fail_update "update failed: IPv6 list error"
+# Build the matching IPv6 blocklist only when IPv6 is enabled.  On this
+# 128MB router the 165k-entry v6 list doubles dnsmasq memory and can wedge
+# reloads; IPv6 can be enabled later and v6 will be generated from v4.
+if ipv6_enabled; then
+    sed 's/^0\.0\.0\.0 /::1 /' "$WORK/hosts.v4.new" > "$WORK/hosts.v6.new" ||
+        fail_update "update failed: IPv6 list error"
+else
+    : > "$WORK/hosts.v6.new"
+fi
 chmod 644 "$WORK/hosts.v6.new"
 
 # Keep a compressed copy of the IPv4 list in NAND.

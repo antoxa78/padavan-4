@@ -4,6 +4,13 @@ DIR=/etc/storage/adblock
 WORK=/tmp/adblock
 PID=/var/run/adblock-dnsmasq.pid
 
+ipv6_enabled() {
+	case "$(nvram get ip6_service)" in
+		static|dhcp6|6in4|6to4|6rd) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
 NO_UPDATE=0
 [ "$1" = "--no-update" ] && NO_UPDATE=1
 [ "$ADBLOCK_NO_UPDATE" = "1" ] && NO_UPDATE=1
@@ -27,6 +34,12 @@ if [ -f "$DIR/dnsmasq.conf" ]; then
         echo "resolv-file=/etc/storage/adblock/resolv.conf" >> "$DIR/dnsmasq.conf"
     grep -q '^conf-file=.*/options\.conf' "$DIR/dnsmasq.conf" || \
         echo "conf-file=$DIR/options.conf" >> "$DIR/dnsmasq.conf"
+    if ipv6_enabled; then
+        grep -q '^addn-hosts=.*hosts\.v6' "$DIR/dnsmasq.conf" || \
+            echo "addn-hosts=$WORK/hosts.v6" >> "$DIR/dnsmasq.conf"
+    else
+        sed -i '\|^addn-hosts=.*hosts\.v6|d' "$DIR/dnsmasq.conf"
+    fi
 fi
 
 # Action scripts used by the web UI.  Copy to a temporary name and rename so a
@@ -145,7 +158,7 @@ else
         fi
     fi
 
-    if [ -s "$WORK/hosts.v4" ] && [ ! -s "$WORK/hosts.v6" ]; then
+    if ipv6_enabled && [ -s "$WORK/hosts.v4" ] && [ ! -s "$WORK/hosts.v6" ]; then
         if sed 's/^0\.0\.0\.0 /::1 /' "$WORK/hosts.v4" > "$WORK/hosts.v6.tmp" 2>/dev/null && [ -s "$WORK/hosts.v6.tmp" ]; then
             mv "$WORK/hosts.v6.tmp" "$WORK/hosts.v6"
         else
@@ -154,7 +167,11 @@ else
     fi
 
     [ -s "$WORK/hosts.v4" ] || : > "$WORK/hosts.v4"
-    [ -s "$WORK/hosts.v6" ] || : > "$WORK/hosts.v6"
+    if ipv6_enabled; then
+        [ -s "$WORK/hosts.v6" ] || : > "$WORK/hosts.v6"
+    else
+        : > "$WORK/hosts.v6"
+    fi
 fi
 chmod 644 "$WORK/hosts.v4" "$WORK/hosts.v6"
 
@@ -294,7 +311,9 @@ else
     mkdir -p "$DIR/dnsmasq.d"
     {
         echo "addn-hosts=$WORK/hosts.v4"
-        echo "addn-hosts=$WORK/hosts.v6"
+        if ipv6_enabled; then
+            echo "addn-hosts=$WORK/hosts.v6"
+        fi
         echo "conf-file=$DIR/wildcard.conf"
         echo "conf-file=$DIR/options.conf"
         echo "log-queries"

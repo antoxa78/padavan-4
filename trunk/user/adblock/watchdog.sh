@@ -4,6 +4,13 @@ DIR=/etc/storage/adblock
 WORK=/tmp/adblock
 PID=/var/run/adblock-dnsmasq.pid
 
+ipv6_enabled() {
+	case "$(nvram get ip6_service)" in
+		static|dhcp6|6in4|6to4|6rd) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
 # Flush the query log into the daily statistics table once a minute.
 if [ "$(nvram get adblock_enable)" != "0" ]; then
     "$BIN/stats_collect.sh" >/dev/null 2>&1
@@ -45,7 +52,7 @@ fi
 
 if [ "$(nvram get sw_mode)" = "3" ]; then
     if [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
-        if [ -s "$WORK/hosts.v4" ] && [ -s "$WORK/hosts.v6" ]; then
+        if [ -s "$WORK/hosts.v4" ] && { ! ipv6_enabled || [ -s "$WORK/hosts.v6" ]; }; then
             exit 0
         fi
         # Resolver is alive but a list vanished: rebuild at most every 5 min.
@@ -61,7 +68,7 @@ if [ "$(nvram get sw_mode)" = "3" ]; then
     "$BIN/start.sh" >/dev/null 2>&1
 else
     # Router mode: the rc watchdog owns dnsmasq; only repair our lists/include.
-    if [ -s "$WORK/hosts.v4" ] && [ -s "$WORK/hosts.v6" ] && [ -f "$DIR/dnsmasq.d/adblock.conf" ]; then
+    if [ -s "$WORK/hosts.v4" ] && { ! ipv6_enabled || [ -s "$WORK/hosts.v6" ]; } && [ -f "$DIR/dnsmasq.d/adblock.conf" ]; then
         exit 0
     fi
     STAMP=$WORK/last_rebuild
