@@ -1,6 +1,6 @@
-SRC_NAME=ppp-2.5.4
-SRC_URL=https://github.com/ppp-project/ppp/releases/download/v2.5.4/$(SRC_NAME).tar.gz
-SRC_SHA256=379a630a40d858a1347f6592d671791dde12101697a743ef9900012f3765be31
+SRC_NAME=ppp-2.5.5
+SRC_URL=https://download.samba.org/pub/ppp/$(SRC_NAME).tar.gz
+SRC_SHA256=0ebbcfef906d16cfbb9cbdd19c0d92aa3df2fd8fdd29731f614c58d16a279aa5
 
 .PHONY: all download_test extract_test config_test configure install clean romfs
 
@@ -30,7 +30,7 @@ extract_test:
 		tar xzf $(SRC_NAME).tar.gz; \
 	fi ; \
 	if ! grep -q 'PPP_HAVE_GETAUXVAL' $(SRC_NAME)/pppd/sys-linux.c; then \
-		patch -d $(SRC_NAME) -p1 -i ../ppp-2.5.4-uclibc.patch; \
+		patch -d $(SRC_NAME) -p1 -i ../ppp-2.5.5-uclibc.patch; \
 	fi )
 
 config_test:
