@@ -424,29 +424,234 @@ void wan6_down(char *wan_ifname, int unit)
 	set_wan_unit_value(unit, "dns6", "");
 }
 
-int dhcp6c_main(int argc, char **argv)
+static int dhcp6c_dns_list_has(const char *list, const char *addr)
 {
-	int ipv6_type, dns6_auto, lan6_auto;
-	char *dns6_new, *lan_addr6_new;
-	char addr6s[INET6_ADDRSTRLEN];
+	char buf[256];
+	char *p, *tok;
 
-//	char *wan_ifname = safe_getenv("interface");
-
-	ipv6_type = get_ipv6_type();
-	if (ipv6_type != IPV6_NATIVE_DHCP6)
+	if (!list || !*list)
 		return 0;
 
-	lan6_auto = nvram_get_int("ip6_lan_auto");
-	if (lan6_auto) {
-		lan_addr6_new = get_ifaddr6(IFNAME_BR, 0, addr6s);
-		store_lan_addr6(lan_addr6_new);
+	snprintf(buf, sizeof(buf), "%s", list);
+	for (tok = strtok_r(buf, " ", &p); tok; tok = strtok_r(NULL, " ", &p)) {
+		if (strcmp(tok, addr) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+static void dhcp6c_append_dns(char *out, size_t outlen, const char *list)
+{
+	char buf[256];
+	char *p, *tok;
+
+	if (!list || !*list)
+		return;
+
+	snprintf(buf, sizeof(buf), "%s", list);
+	for (tok = strtok_r(buf, " ", &p); tok; tok = strtok_r(NULL, " ", &p)) {
+		size_t used;
+
+		if (!is_valid_ipv6(tok))
+			continue;
+		if (dhcp6c_dns_list_has(out, tok))
+			continue;
+
+		used = strlen(out);
+		if (used && used + 1 < outlen) {
+			out[used++] = ' ';
+			out[used] = 0;
+		}
+		strncat(out, tok, outlen - strlen(out) - 1);
+	}
+}
+
+static void dhcp6c_update_dns(void)
+{
+	char dns6s[INET6_ADDRSTRLEN * 3 + 8] = {0};
+
+	if (!nvram_get_int("ip6_dns_auto"))
+		return;
+
+	dhcp6c_append_dns(dns6s, sizeof(dns6s), getenv("RDNSS"));
+	dhcp6c_append_dns(dns6s, sizeof(dns6s), getenv("RA_DNS"));
+
+	if (store_wan_dns6(dns6s))
+		update_resolvconf(0, 0);
+}
+
+static void dhcp6c_apply_addresses(const char *ifname, const char *list)
+{
+	char buf[512];
+	char *p, *entry;
+
+	if (!list || !*list)
+		return;
+
+	snprintf(buf, sizeof(buf), "%s", list);
+	for (entry = strtok_r(buf, " ", &p); entry; entry = strtok_r(NULL, " ", &p)) {
+		char *comma = strchr(entry, ',');
+
+		if (comma)
+			*comma = 0;
+		if (!strchr(entry, '/'))
+			continue;
+		doSystem("ip -6 addr replace %s dev %s", entry, ifname);
+	}
+}
+
+static void dhcp6c_apply_routes(const char *ifname, const char *list)
+{
+	char buf[2048];
+	char *p, *entry;
+
+	if (!list || !*list)
+		return;
+
+	snprintf(buf, sizeof(buf), "%s", list);
+	for (entry = strtok_r(buf, " ", &p); entry; entry = strtok_r(NULL, " ", &p)) {
+		char *fields[4] = {0};
+		char *save = entry;
+		const char *dst, *gw, *metric;
+		int i;
+
+		for (i = 0; i < 4; i++) {
+			fields[i] = strsep(&save, ",");
+			if (!fields[i])
+				break;
+		}
+		if (!fields[0] || !*fields[0])
+			continue;
+
+		dst = fields[0];
+		gw = fields[1];
+		metric = (fields[3] && *fields[3]) ? fields[3] : "0";
+
+		if (!strcmp(dst, "::/0")) {
+			if (gw && *gw)
+				doSystem("ip -6 route replace default via %s dev %s metric %s",
+					gw, ifname, metric);
+			else
+				doSystem("ip -6 route replace default dev %s metric %s",
+					ifname, metric);
+		} else {
+			if (gw && *gw)
+				doSystem("ip -6 route replace %s via %s dev %s metric %s",
+					dst, gw, ifname, metric);
+			else
+				doSystem("ip -6 route replace %s dev %s metric %s",
+					dst, ifname, metric);
+		}
+	}
+}
+
+static int dhcp6c_prefix_to_lan(const char *prefixes, char *out, size_t outlen)
+{
+	char buf[512];
+	char *p, *entry, *comma, *slash;
+	struct in6_addr addr6;
+	int plen;
+
+	if (!prefixes || !*prefixes)
+		return 0;
+
+	snprintf(buf, sizeof(buf), "%s", prefixes);
+	entry = strtok_r(buf, " ", &p);
+	if (!entry)
+		return 0;
+
+	comma = strchr(entry, ',');
+	if (comma)
+		*comma = 0;
+
+	slash = strchr(entry, '/');
+	plen = slash ? atoi(slash + 1) : 64;
+	if (plen < 0 || plen > 64)
+		return 0;
+
+	if (ipv6_from_string(entry, &addr6) < 0)
+		return 0;
+
+	ipv6_to_net(&addr6, plen);
+	if (plen < 64)
+		addr6.s6_addr[7] |= 0x01;
+	addr6.s6_addr[15] = 1;
+
+	if (!inet_ntop(AF_INET6, &addr6, out, outlen))
+		return 0;
+
+	snprintf(out + strlen(out), outlen - strlen(out), "/64");
+	return 1;
+}
+
+static void dhcp6c_update_lan(void)
+{
+	char lan_addr6[INET6_ADDRSTRLEN + 4];
+
+	if (!nvram_get_int("ip6_lan_auto"))
+		return;
+
+	if (!dhcp6c_prefix_to_lan(getenv("PREFIXES"), lan_addr6, sizeof(lan_addr6)))
+		return;
+
+	if (store_lan_addr6(lan_addr6)) {
+		reload_lan_addr6();
+		restart_dhcpd();
+	}
+}
+
+static void dhcp6c_clear(const char *ifname)
+{
+	if (ifname && *ifname) {
+		clear_if_route6((char *)ifname);
+		clear_if_addr6((char *)ifname);
 	}
 
-	dns6_auto = nvram_get_int("ip6_dns_auto");
-	if (dns6_auto) {
+	set_wan_unit_value(0, "dns6", "");
+	update_resolvconf(0, 0);
+
+	if (nvram_get_int("ip6_lan_auto")) {
+		nvram_set_temp("lan_addr6", "");
+		clear_lan_addr6();
+		restart_dhcpd();
+	}
+}
+
+int dhcp6c_main(int argc, char **argv)
+{
+	const char *state = (argc > 2) ? argv[2] : NULL;
+	const char *ifname = (argc > 1) ? argv[1] : NULL;
+	char *dns6_new;
+
+	if (get_ipv6_type() != IPV6_NATIVE_DHCP6)
+		return 0;
+
+	if (!ifname || !*ifname)
+		ifname = get_wan_unit_value(0, "ifname6");
+	if (!ifname || !*ifname)
+		return 0;
+
+	/* Compatibility with the old wide-dhcpv6 script environment. */
+	if (!state) {
 		dns6_new = getenv("new_domain_name_servers");
-		if (store_wan_dns6(dns6_new))
+		if (nvram_get_int("ip6_dns_auto") && dns6_new &&
+		    store_wan_dns6(dns6_new))
 			update_resolvconf(0, 0);
+		return 0;
+	}
+
+	if (!strcmp(state, "bound") || !strcmp(state, "updated") ||
+	    !strcmp(state, "rebound") || !strcmp(state, "ra-updated")) {
+		if (nvram_get_int("ip6_wan_dhcp"))
+			clear_if_addr6((char *)ifname);
+		dhcp6c_apply_addresses(ifname, getenv("ADDRESSES"));
+		dhcp6c_apply_routes(ifname, getenv("RA_ROUTES"));
+		dhcp6c_update_dns();
+		dhcp6c_update_lan();
+	} else if (!strcmp(state, "informed")) {
+		dhcp6c_update_dns();
+	} else if (!strcmp(state, "stopped") || !strcmp(state, "unbound")) {
+		dhcp6c_clear(ifname);
 	}
 
 	return 0;
@@ -454,12 +659,11 @@ int dhcp6c_main(int argc, char **argv)
 
 int start_dhcp6c(char *wan_ifname)
 {
-	FILE *fp;
-	int wan6_dhcp, dns6_auto, lan6_auto, sla_id, sla_len;
-	unsigned int ia_id;
+	int wan6_dhcp, dns6_auto, lan6_auto;
 	unsigned char ea[ETHER_ADDR_LEN];
-	const char *conf_file = "/etc/dhcp6c.conf";
-	const char *duid_file = "/tmp/dhcp6c_duid";
+	char clientid[2 + 2 + 2 + ETHER_ADDR_LEN * 2 + 1];
+	char *argv[16];
+	int n = 0;
 
 	wan6_dhcp = nvram_get_int("ip6_wan_dhcp");
 	dns6_auto = nvram_get_int("ip6_dns_auto");
@@ -468,87 +672,40 @@ int start_dhcp6c(char *wan_ifname)
 	if (!wan6_dhcp && !dns6_auto && !lan6_auto)
 		return 1;
 
-	ia_id = 0;
-	sla_id = 1;
-	sla_len = 0; /* auto prefix always /64 */
-
+	clientid[0] = 0;
 	if (ether_atoe(nvram_safe_get("wan_hwaddr"), ea)) {
-		uint16_t duid_len;
-		struct {
-			uint16_t type;
-			uint16_t hwtype;
-		} __attribute__ ((__packed__)) duid3;
-		
-		/* generate IAID from the last 20 bits of WAN MAC */
-		ia_id = ((unsigned int)(ea[3] & 0x0f) << 16) |
-			((unsigned int)(ea[4]) << 8) |
-			((unsigned int)(ea[5]));
-		
-		/* create DUID from WAN MAC */
-		duid_len = sizeof(duid3) + ETHER_ADDR_LEN;
-		duid3.type = htons(3);		/* DUID-LL */
-		duid3.hwtype = htons(1);	/* Ethernet */
-		
-		unlink(duid_file);
-		if ((fp = fopen(duid_file, "w"))) {
-			size_t duid_done = 0;
-			duid_done += fwrite(&duid_len, sizeof(duid_len), 1, fp);
-			duid_done += fwrite(&duid3, sizeof(duid3), 1, fp);
-			duid_done += fwrite(&ea, ETHER_ADDR_LEN, 1, fp);
-			fclose(fp);
-			if (duid_done != 3)
-				unlink(duid_file);
-		}
+		snprintf(clientid, sizeof(clientid),
+			"00030001%02x%02x%02x%02x%02x%02x",
+			ea[0], ea[1], ea[2], ea[3], ea[4], ea[5]);
 	}
 
-	fp = fopen(conf_file, "w");
-	if (!fp) {
-		perror(conf_file);
-		return -1;
+	argv[n++] = "/sbin/odhcp6c";
+	argv[n++] = "-d";
+	argv[n++] = "-p";
+	argv[n++] = "/var/run/odhcp6c.pid";
+	argv[n++] = "-s";
+	argv[n++] = SCRIPT_DHCP6C_WAN;
+	argv[n++] = "-N";
+	argv[n++] = (wan6_dhcp) ? "try" : "none";
+	if (lan6_auto) {
+		argv[n++] = "-P";
+		argv[n++] = "0";
 	}
-
-	fprintf(fp, "interface %s {\n", wan_ifname);
-	if (wan6_dhcp)
-		fprintf(fp, " send ia-na %d;\n", ia_id);
-	if (lan6_auto)
-		fprintf(fp, " send ia-pd %d;\n", ia_id);
-	if (wan6_dhcp || lan6_auto)
-		fprintf(fp, " send rapid-commit;\n");
-	else
-		fprintf(fp, " information-only ;\n"); /* space needed for dhcp6c port in busybox */
-	if (dns6_auto)
-		fprintf(fp, " request domain-name-servers;\n");
-	fprintf(fp,
-		" script \"%s\";\n"
-		"};\n",
-		SCRIPT_DHCP6C_WAN
-	);
-	if (wan6_dhcp)
-		fprintf(fp, "id-assoc na %d { };\n", ia_id);
-	if (lan6_auto)
-		fprintf(fp,
-			"id-assoc pd %d {\n"
-			" prefix-interface %s {\n"
-			"  sla-id %d;\n"
-			"  sla-len %d;\n"
-			" };\n"
-			"};\n",
-			ia_id,
-			IFNAME_BR,
-			sla_id,
-			sla_len
-		);
-
-	fclose(fp);
+	if (clientid[0]) {
+		argv[n++] = "-c";
+		argv[n++] = clientid;
+	}
+	argv[n++] = wan_ifname;
+	argv[n] = NULL;
 
 	logmessage("DHCPv6 WAN Client", "starting on wan (%s) ...", wan_ifname);
 
-	return eval("/sbin/dhcp6c", "-D", "LL", wan_ifname);
+	return _eval(argv, NULL, 0, NULL);
 }
 
 void stop_dhcp6c(void)
 {
-	char *svcs[] = { "dhcp6c", NULL };
+	char *svcs[] = { "odhcp6c", "dhcp6c", NULL };
 	kill_services(svcs, 3, 1);
 }
 

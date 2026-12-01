@@ -1,0 +1,19 @@
+# odhcp6c for Padavan 4.4
+
+Vendored from OpenWrt `odhcp6c`:
+
+- commit: `10a52220aec9d45803518d8cc4d63e552484ed61`
+- date: 2026-06-20
+- upstream: https://github.com/openwrt/odhcp6c
+
+Local changes are limited to building with the Padavan GCC 7.4/uClibc
+toolchain:
+
+- replace `__VA_OPT__` log macros with GNU `##__VA_ARGS__`
+- add braces around declarations directly after `case` labels
+- vendor the libubox MD5 implementation under `libubox/`
+- use `<endian.h>` instead of libubox `utils.h`
+- do not build the optional ubus integration or link libubox
+
+The resulting binary is installed as `/sbin/odhcp6c` and used by
+`rc` for native DHCPv6 WAN and prefix delegation.

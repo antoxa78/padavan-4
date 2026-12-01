@@ -130,6 +130,7 @@ dir_y						+= lanauth
 dir_y						+= 802.1x
 dir_y						+= wpa_supplicant
 dir_y						+= pppd
+dir_y						+= odhcp6c
 dir_y						+= pppoe
 dir_y						+= xl2tpd
 dir_$(CONFIG_FIRMWARE_INCLUDE_RPL2TP)		+= rp-l2tp
