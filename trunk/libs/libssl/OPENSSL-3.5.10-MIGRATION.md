@@ -1,8 +1,8 @@
-# OpenSSL 3.5.9 LTS migration plan
+# OpenSSL 3.5.10 LTS migration plan
 
-Target: OpenSSL 3.5.9 LTS
-Tarball: `openssl-3.5.9.tar.gz`
-SHA256: `603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a`
+Target: OpenSSL 3.5.10 LTS
+Tarball: `openssl-3.5.10.tar.gz`
+SHA256: `809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`
 
 The tarball and extracted source are kept in this directory.
 
@@ -51,7 +51,7 @@ activate = 1
 
 ## Verification
 
-- `openssl version` reports 3.5.9.
+- `openssl version` reports 3.5.10.
 - HTTPS server starts and serves the WebUI.
 - `https-cert.sh` can create CA, server cert and DH params.
 - `curl --cacert` still validates GitHub and Adblock updates work.
@@ -64,5 +64,5 @@ activate = 1
 - The default provider covers RSA, EC, SHA-256, AES-GCM and ChaCha20.
 - The legacy provider is not built; avoid MD4/RC4/DES-only features.
 - `openssl req -nodes` and `x509 -clrext` were verified with a host
-  OpenSSL 3.0.13; 3.5.9 keeps those options.
+  OpenSSL 3.0.13; 3.5.10 keeps those options.
 - pppd does not link libcrypto, so its backports are unaffected.
