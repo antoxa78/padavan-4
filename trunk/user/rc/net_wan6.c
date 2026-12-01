@@ -641,10 +641,15 @@ int dhcp6c_main(int argc, char **argv)
 	}
 
 	if (!strcmp(state, "bound") || !strcmp(state, "updated") ||
-	    !strcmp(state, "rebound") || !strcmp(state, "ra-updated")) {
+	    !strcmp(state, "rebound")) {
 		if (nvram_get_int("ip6_wan_dhcp"))
 			clear_if_addr6((char *)ifname);
 		dhcp6c_apply_addresses(ifname, getenv("ADDRESSES"));
+		dhcp6c_apply_routes(ifname, getenv("RA_ROUTES"));
+		dhcp6c_update_dns();
+		dhcp6c_update_lan();
+	} else if (!strcmp(state, "ra-updated")) {
+		/* Do not clear DHCPv6 addresses on an RA-only update. */
 		dhcp6c_apply_routes(ifname, getenv("RA_ROUTES"));
 		dhcp6c_update_dns();
 		dhcp6c_update_lan();
@@ -661,7 +666,7 @@ int start_dhcp6c(char *wan_ifname)
 {
 	int wan6_dhcp, dns6_auto, lan6_auto;
 	unsigned char ea[ETHER_ADDR_LEN];
-	char clientid[2 + 2 + 2 + ETHER_ADDR_LEN * 2 + 1];
+	char clientid[8 + ETHER_ADDR_LEN * 2 + 1];
 	char *argv[16];
 	int n = 0;
 
