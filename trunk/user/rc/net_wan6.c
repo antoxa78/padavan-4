@@ -658,10 +658,10 @@ dhcp6c_update_wan_pd(const char *ifname, const char *prefixes, int have_ia_na)
 	if (!dhcp6c_prefix_to_wan(prefixes, wan_addr6, sizeof(wan_addr6)))
 		return;
 
-	if (strcmp(old_addr6, wan_addr6) == 0)
-		return;
-
-	if (*old_addr6)
+	/* A bound/updated event clears global WAN addresses first, so the
+	 * cached address may be gone even when the prefix is unchanged.
+	 * Always replace it; replace is idempotent when it still exists. */
+	if (*old_addr6 && strcmp(old_addr6, wan_addr6) != 0)
 		doSystem("ip -6 addr del %s dev %s", old_addr6, ifname);
 
 	doSystem("ip -6 addr replace %s dev %s", wan_addr6, ifname);
