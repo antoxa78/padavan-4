@@ -1418,11 +1418,22 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 		/* Accept all traffic from localhost */
 		fprintf(fp, "-A %s -i %s -j %s\n", dtype, "lo", "ACCEPT");
 		
-		/* Accept ICMPv6 (ICMPv6 may be INVALID state!) */
+		/* Accept essential ICMPv6: errors, echo reply, and WAN RA/ND. */
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 1, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 2, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 3, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 4, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 129, logaccept);
+		fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, wan_if, 58, 134, logaccept);
+		fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, wan_if, 58, 135, logaccept);
+		fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, wan_if, 58, 136, logaccept);
+		if (man_if[0] && strcmp(wan_if, man_if) != 0) {
+			fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, man_if, 58, 134, logaccept);
+			fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, man_if, 58, 135, logaccept);
+			fprintf(fp, "-A %s -i %s -p %d --icmpv6-type %d -j %s\n", dtype, man_if, 58, 136, logaccept);
+		}
 		if (nvram_invmatch("misc_ping_x", "0"))
-			fprintf(fp, "-A %s -p %d -j %s\n", dtype, 58, logaccept);
-		else
-			fprintf(fp, "-A %s -p %d ! --icmpv6-type %s -j %s\n", dtype, 58, "echo-request", logaccept);
+			fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 128, logaccept);
 		
 		/* Drop the wrong state, INVALID, packets */
 		fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "INVALID", logdrop);
@@ -1565,11 +1576,14 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 	fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "ESTABLISHED,RELATED", "ACCEPT");
 
 	if (is_fw_enabled) {
-		/* Pass ICMPv6 (ICMPv6 may be in INVALID state!) */
+		/* Pass ICMPv6 errors and echo replies; never forward WAN RA/ND/Redirect. */
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 1, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 2, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 3, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 4, logaccept);
+		fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 129, logaccept);
 		if (nvram_invmatch("misc_ping_x", "0"))
-			fprintf(fp, "-A %s -p %d -j %s\n", dtype, 58, logaccept);
-		else
-			fprintf(fp, "-A %s -p %d ! --icmpv6-type %s -j %s\n", dtype, 58, "echo-request", logaccept);
+			fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 128, logaccept);
 		
 		/* Drop all packets in the INVALID state */
 		fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "INVALID", logdrop);
@@ -1662,7 +1676,14 @@ ip6t_filter_default(void)
 	fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "ESTABLISHED,RELATED", ftype);
 	fprintf(fp, "-A %s -i %s -j %s\n", dtype, "lo", ftype);
 	fprintf(fp, "-A %s -i %s -j %s\n", dtype, IFNAME_BR, ftype);
-	fprintf(fp, "-A %s -p %d ! --icmpv6-type %s -j %s\n", dtype, 58, "echo-request", ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 1, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 2, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 3, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 4, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 129, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 134, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 135, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 136, ftype);
 	fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "INVALID", "DROP");
 	if (is_fw_enabled)
 		fprintf(fp, "-A %s -p udp --sport %d --dport %d -j %s\n", dtype, 547, 546, ftype);
@@ -1672,7 +1693,11 @@ ip6t_filter_default(void)
 	ftype = "ACCEPT";
 	fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "ESTABLISHED,RELATED", ftype);
 	fprintf(fp, "-A %s -i %s -o %s -j %s\n", dtype, IFNAME_BR, IFNAME_BR, ftype);
-	fprintf(fp, "-A %s -p %d -j %s\n", dtype, 58, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 1, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 2, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 3, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 4, ftype);
+	fprintf(fp, "-A %s -p %d --icmpv6-type %d -j %s\n", dtype, 58, 129, ftype);
 	fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, CT_STATE, "INVALID", "DROP");
 	if (is_fw_enabled)
 		fprintf(fp, "-A %s -i %s -j %s\n", dtype, IFNAME_BR, ftype);

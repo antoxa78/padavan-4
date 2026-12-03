@@ -108,7 +108,7 @@ write_pppd_ras_conf(const char* call_path, const char *modem_node, int unit)
 	if (nvram_invmatch("modem_dnsa", "0"))
 		fprintf(fp, "usepeerdns\n");
 
-	fprintf(fp, "minunit %d\n", RAS_PPP_UNIT);
+
 	fprintf(fp, "linkname wan%d\n", unit);
 
 	if (nvram_get_int("modem_dbg") == 1)

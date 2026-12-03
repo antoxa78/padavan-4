@@ -1365,6 +1365,12 @@ timecheck_wifi(int is_aband, const char *nv_date, const char *nv_time1, const ch
 
 	time(&now);
 
+	/* If the clock is not set (before 2020), ignore the Wi-Fi schedule
+	 * and keep the radios on. Otherwise a factory reset or a failed NTP
+	 * sync can leave the clock in 2015 and switch Wi-Fi off. */
+	if (now < 1577836800)
+		return 1;
+
 	/* A manual override keeps both bands and guests on until it expires. */
 	{
 		long override_until = atol(nvram_safe_get("wifi_sched_override_until"));

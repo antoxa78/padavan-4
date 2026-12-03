@@ -64,7 +64,7 @@ function initial(){
 		}
 	}
 	else
-	if (!support_ipv6() || ip6_service == ''){
+	if (!support_ipv6() || ip6_service == '' || ip6_service == 'disabled'){
 		var o = document.form.vpns_ov_prot;
 		for (var i = 0; i < 4; i++) {
 			o.remove(2);

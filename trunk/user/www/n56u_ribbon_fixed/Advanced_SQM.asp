@@ -15,6 +15,34 @@
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/main.css">
 <link rel="stylesheet" type="text/css" href="/bootstrap/css/engage.itoggle.css">
 
+<style>
+.sqm-ui { padding: 16px; }
+.sqm-ui .alert { margin: 0 0 14px; }
+.sqm-card { background: #fff; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 14px; }
+.sqm-card-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 6px 14px; border-bottom: 1px solid #e5e5e5; background: #fafafa; border-radius: 4px 4px 0 0; }
+.sqm-card-head h3 { margin: 0; font-size: 13px; line-height: 20px; }
+.sqm-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #eee; }
+.sqm-card-head + .sqm-row, .sqm-card > .sqm-row:first-child { border-top: 0; }
+.sqm-label { flex: 1; min-width: 0; padding-right: 20px; }
+.sqm-label label, .sqm-label strong { display: block; margin: 0; font-weight: bold; }
+.sqm-hint { display: block; color: #777; font-size: 12px; line-height: 17px; }
+.sqm-control { width: 220px; flex: none; }
+.sqm-control select, .sqm-control input[type="text"], .sqm-control .input-append { margin: 0; }
+.sqm-control select { width: 220px; }
+.sqm-control .input-append { display: flex; }
+.sqm-control .input-append input[type="text"] { flex: 1; min-width: 0; width: auto; }
+.sqm-control .add-on { flex: none; min-width: 44px; text-align: center; }
+.sqm-actions { display: flex; align-items: center; padding-top: 2px; }
+.sqm-actions .btn { margin-right: 8px; }
+.sqm-actions .sqm-push { margin-left: auto; margin-right: 0; }
+.sqm-control .main_itoggle { height: 27px; overflow: hidden; }
+.sqm-hint code { font-size: 11px; word-break: break-all; }
+#bw_calc_dialog { width: 400px; margin-left: -200px; }
+#bw_calc_dialog .modal-header h4 { margin: 0; }
+#bw_calc_dialog .sqm-row { padding: 6px 0; border: 0; }
+#bw_calc_dialog .sqm-control, #bw_calc_dialog .input-append { width: 200px; }
+</style>
+
 <script type="text/javascript" src="/jquery.js"></script>
 <script type="text/javascript" src="/bootstrap/js/bootstrap.min.js"></script>
 <script type="text/javascript" src="/bootstrap/js/engage.itoggle.min.js"></script>
@@ -28,13 +56,7 @@ var $j = jQuery.noConflict();
 <% sqm_status(); %>
         $j(document).ready(function () {
             init_itoggle('sqm_enable');
-            init_itoggle('sqm_active');
-            init_itoggle('sqm_down_speed');
-            init_itoggle('sqm_up_speed');
             init_itoggle('sqm_debug_log');
-            init_itoggle('sqm_log_level');
-            init_itoggle('sqm_qdisc');
-            init_itoggle('sqm_script');
         });
 
         function initial() {
@@ -166,38 +188,30 @@ function getHash(){
                     <div class="row-fluid">
                         <div class="span12">
                             <div class="box well grad_colour_dark_blue">
-                                <h2 class="box_head round_top">SQM QoS - Traffic Shaping</h2>
+                                <h2 class="box_head round_top"><i class="icon-tasks icon-white"></i> SQM QoS - Traffic Shaping</h2>
                                 <div class="round_bottom">
-                                    <div>
-                            <ul class="nav nav-tabs" style="margin-bottom: 10px;">
-                                
-                                <li class="active">
-                                    <a href="Advanced_SQM.asp">SQM QOS</a>
-                                </li>
-                            </ul>
-                        </div>
-                                    <div class="row-fluid">
-                                        <div id="tabMenu" class="submenuBlock"></div>
-                                        <div class="alert alert-info" style="margin: 10px;">
-				MT7621 performance note: for WAN speeds above 500 Mbps, enable hardware QoS and do not manually disable hardware acceleration.
+                                    <div id="tabMenu" class="submenuBlock"></div>
+                                    <div class="sqm-ui">
+                                        <div class="alert alert-info">
+                                            <strong>MT7621 performance note:</strong> for WAN speeds above 500 Mbps, enable hardware QoS and do not manually disable hardware acceleration.
                                         </div>
-                                        <div id="sqm_ap_notice" class="alert alert-warning" style="display:none; margin: 10px;">
+                                        <div id="sqm_ap_notice" class="alert" style="display:none;">
                                             <strong>AP mode:</strong> SQM/QoS needs a routed WAN interface. This AP bridges traffic to the main router, so SQM cannot control the internet connection reliably. Configure QoS on the main router instead.
                                         </div>
-                                   </div>
+                                        <div style="display:none;">
+                                            <#running_status#>
+                                            <span id="sqm_status"></span>
+                                            <span class="label label-info"><% nvram_get_x("","sqm_qdisc"); %></span>
+                                            <span class="label label-info"><% nvram_get_x("","sqm_script"); %></span>
+                                        </div>
 
-                                        <table width="100%" align="center" cellpadding="4" cellspacing="0" class="table" style="margin-top: 10px;">
-                                            <tr style="display:none;">
-                                                  <th width="50%"><#running_status#></th>
-                                                <td colspan="2">
-                                                    <span id="sqm_status" ></span>
-                                                    <span class="label label-info" style="margin-left: 0px;"><% nvram_get_x("","sqm_qdisc"); %></span>
-                                                    <span class="label label-info" style="margin-left: 20px;"><% nvram_get_x("","sqm_script"); %></span>
-                                            </td>
-                                            </tr>
-                                            <tr>
-                                                <th>Enable SQM</th>
-                                                <td colspan="2">
+                                        <div class="sqm-card">
+                                            <div class="sqm-card-head"><h3>General</h3></div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <strong>Enable SQM</strong>
+                                                </div>
+                                                <div class="sqm-control">
                                                     <div class="main_itoggle">
                                                         <div id="sqm_enable_on_of">
                                                             <input type="checkbox" id="sqm_enable_fake"
@@ -206,65 +220,87 @@ function getHash(){
                                                         </div>
                                                     </div>
                                                     <div style="position: absolute; margin-left: -10000px;">
-                                                        <input type="radio" value="1" name="sqm_enable" id="sqm_enable_1" class="input" value="1" <% nvram_match_x("", "sqm_enable", "1", "checked"); %> /> Yes
-                                                        <input type="radio" value="0" name="sqm_enable" id="sqm_enable_0" class="input" value="0" <% nvram_match_x("", "sqm_enable", "0", "checked"); %> /> No
+                                                        <input type="radio" value="1" name="sqm_enable" id="sqm_enable_1" class="input" <% nvram_match_x("", "sqm_enable", "1", "checked"); %> /> Yes
+                                                        <input type="radio" value="0" name="sqm_enable" id="sqm_enable_0" class="input" <% nvram_match_x("", "sqm_enable", "0", "checked"); %> /> No
                                                     </div>
-                                                </td>
-                                            </tr>
-                                              <tr>
-                                            <th>Hardware QoS</th>
-                                            <td>
-                                                <select name="sqm_flag" class="input">
-                                                    <option value="3" <% nvram_match_x("", "sqm_flag", "3", "selected"); %>>Strict P2P mode</option>
-                                                     <option value="1" <% nvram_match_x("", "sqm_flag", "1", "selected"); %>>Normal mode</option>
-                                                    <option value="2" <% nvram_match_x("", "sqm_flag", "2", "selected"); %>>Disabled</option>
-                                                </select>
-                                            </td>
-                                        </tr>
-                                            <tr>
-                                                <th>Queue discipline</th>
-                                                <td>
-                                                    <select name="sqm_qdisc" class="input">
+                                                </div>
+                                            </div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_flag">Hardware QoS</label>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <select name="sqm_flag" id="sqm_flag" class="input">
+                                                        <option value="3" <% nvram_match_x("", "sqm_flag", "3", "selected"); %>>Strict P2P mode</option>
+                                                        <option value="1" <% nvram_match_x("", "sqm_flag", "1", "selected"); %>>Normal mode</option>
+                                                        <option value="2" <% nvram_match_x("", "sqm_flag", "2", "selected"); %>>Disabled</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="sqm-card">
+                                            <div class="sqm-card-head"><h3>Queueing</h3></div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_qdisc">Queue discipline</label>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <select name="sqm_qdisc" id="sqm_qdisc" class="input">
                                                         <option value="fq_codel" <% nvram_match_x("","sqm_qdisc", "fq_codel","selected"); %>>fq_codel (*)</option>
                                                         <option value="codel" <% nvram_match_x("","sqm_qdisc", "codel","selected"); %>>codel</option>
                                                         <option value="sfq" <% nvram_match_x("","sqm_qdisc", "sfq","selected"); %>>sfq</option>
                                                         <option value="cake" <% nvram_match_x("","sqm_qdisc", "cake","selected"); %>>cake</option>
                                                     </select>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th>Queue script</th>
-                                                <td>
-                                                    <select name="sqm_script" class="input">
+                                                </div>
+                                            </div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_script">Queue script</label>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <select name="sqm_script" id="sqm_script" class="input">
                                                         <option value="simple.qos" <% nvram_match_x("","sqm_script", "simple.qos","selected"); %>>simple (*)</option>
                                                         <option value="simplest.qos" <% nvram_match_x("","sqm_script", "simplest.qos","selected"); %>>simplest</option>
                                                         <option value="simplest_tbf.qos" <% nvram_match_x("","sqm_script", "simplest_tbf.qos","selected"); %>>simplest_tbf</option>
                                                         <option value="piece_of_cake.qos" <% nvram_match_x("","sqm_script", "piece_of_cake.qos","selected"); %>>piece_of_cake</option>
                                                         <option value="layer_cake.qos" <% nvram_match_x("","sqm_script", "layer_cake.qos","selected"); %>>layer_cake</option>
                                                     </select>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th width="32%">Download bandwidth (<span class="label label-info">kbit/s</span>)</th>
-                                                <td>
-                                                    <input type="text" maxlength="10" class="input" size="10" id="sqm_down_speed" name="sqm_down_speed" value="<% nvram_get_x("","sqm_down_speed"); %>"/>
-                                                </td>
-                                                <td>
-                                                    <a href="#bw_calc_dialog" class="btn btn-info" data-toggle="modal">Speed calculator</a>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th width="32%">Upload bandwidth (<span class="label label-info">kbit/s</span>)</th>
-                                                <td>
-                                                    <input type="text" maxlength="10" class="input" size="10" id="sqm_up_speed" name="sqm_up_speed" value="<% nvram_get_x("","sqm_up_speed"); %>"/>
-                                                </td>
-                                                <td>
-                                                    &nbsp;<span style="color:#888;">80-95% of measured speed; 1 Mbps = 1024 kbit/s. Enter a value below the download speed.</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th>Enable logging</th>
-                                                <td>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="sqm-card">
+                                            <div class="sqm-card-head"><h3>Bandwidth</h3><a href="#bw_calc_dialog" class="btn btn-mini" data-toggle="modal">Speed calculator</a></div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_download_mbps">Download bandwidth</label>
+                                                    <span class="sqm-hint">80&ndash;95% of measured speed; 1 Mbps = 1024 kbit/s.</span>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <div class="input-append">
+                                                        <input type="text" maxlength="10" class="input" id="sqm_download_mbps" name="sqm_download_mbps" value="<% nvram_get_x("","sqm_download_mbps"); %>"/><span class="add-on">Mbit/s</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_upload_mbps">Upload bandwidth</label>
+                                                    <span class="sqm-hint">80&ndash;95% of measured speed. Enter a value below the download speed.</span>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <div class="input-append">
+                                                        <input type="text" maxlength="10" class="input" id="sqm_upload_mbps" name="sqm_upload_mbps" value="<% nvram_get_x("","sqm_upload_mbps"); %>"/><span class="add-on">Mbit/s</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="sqm-card">
+                                            <div class="sqm-card-head"><h3>Logging</h3></div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <strong>Enable logging</strong>
+                                                    <span class="sqm-hint"><code>/var/run/sqm/<% nvram_get_x("","sqm_active"); %>.debug.log</code></span>
+                                                </div>
+                                                <div class="sqm-control">
                                                     <div class="main_itoggle">
                                                         <div id="sqm_debug_log_on_of">
                                                             <input type="checkbox" id="sqm_debug_log_fake"
@@ -273,18 +309,18 @@ function getHash(){
                                                         </div>
                                                     </div>
                                                     <div style="position: absolute; margin-left: -10000px;">
-                                                        <input type="radio" value="1" name="sqm_debug_log" id="sqm_debug_log_1" class="input" value="1" <% nvram_match_x("", "sqm_debug_log", "1", "checked"); %> /> Yes
-                                                        <input type="radio" value="0" name="sqm_debug_log" id="sqm_debug_log_0" class="input" value="0" <% nvram_match_x("", "sqm_debug_log", "0", "checked"); %> /> No
+                                                        <input type="radio" value="1" name="sqm_debug_log" id="sqm_debug_log_1" class="input" <% nvram_match_x("", "sqm_debug_log", "1", "checked"); %> /> Yes
+                                                        <input type="radio" value="0" name="sqm_debug_log" id="sqm_debug_log_0" class="input" <% nvram_match_x("", "sqm_debug_log", "0", "checked"); %> /> No
                                                     </div>
-                                                </td>
-                                                <td>
-                                                    &nbsp;<span style="color:#888;">/var/run/sqm/<% nvram_get_x("","sqm_active"); %>.debug.log</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th>Log level</th>
-                                                <td>
-                                                    <select name="sqm_log_level" class="input">
+                                                </div>
+                                            </div>
+                                            <div class="sqm-row">
+                                                <div class="sqm-label">
+                                                    <label for="sqm_log_level">Log level</label>
+                                                    <span class="sqm-hint">Use debug/trace only for troubleshooting.</span>
+                                                </div>
+                                                <div class="sqm-control">
+                                                    <select name="sqm_log_level" id="sqm_log_level" class="input">
                                                         <option value="0" <% nvram_match_x("","sqm_log_level", "0","selected"); %>>silent</option>
                                                         <option value="1" <% nvram_match_x("","sqm_log_level", "1","selected"); %>>error</option>
                                                         <option value="2" <% nvram_match_x("","sqm_log_level", "2","selected"); %>>warn</option>
@@ -292,59 +328,49 @@ function getHash(){
                                                         <option value="8" <% nvram_match_x("","sqm_log_level", "8","selected"); %>>debug</option>
                                                         <option value="10" <% nvram_match_x("","sqm_log_level", "10","selected"); %>>trace</option>
                                                     </select>
-                                                </td>
-                                                <td>
-                                                    &nbsp;<span style="color:#888;">Use debug/trace only for troubleshooting.</span>
-                                                </td>
-                                            </tr>
-                </table>
-                                   <table class="table">
-                                            <tr>
-                                                <td colspan="3" style="border-top: 0 none;">
-                                                    <br/>
-                                                    <center>
-                                                        <input id="sqm_apply_btn" class="btn btn-primary" style="width: 219px" type="button" value="<#CTL_apply#>" onclick="applyRule()"/>
-                                                    </center>
-                                            </td>
-                                        </tr>
-                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="sqm-actions">
+                                            <input id="sqm_apply_btn" class="btn btn-primary sqm-push" style="width: 220px" type="button" value="<#CTL_apply#>" onclick="applyRule()"/>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
     </form>
     <div id="footer"></div>
 </div>
 
-<!-- foreign dns list modal -->
-<div class="modal fade" id="bw_calc_dialog" style="left: 60%;width: 300px;overflow: hidden;">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-                <h4 class="modal-title">SQM QoS Speed calculator</h4>
-            </div>
-            <div class="modal-body">
-                <div>
-                    <span style="display: inline-block; width:68px;">Bandwidth</span>:<input type="text" class="span2" style="margin: 1px 5px;" id="bw_in_Mbps" value="10">Mbps
+<!-- speed calculator modal -->
+<div class="modal fade hide" id="bw_calc_dialog">
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4>SQM QoS speed calculator</h4>
+    </div>
+    <div class="modal-body sqm-calc">
+                <div class="sqm-row">
+                    <div class="sqm-label"><label for="bw_in_Mbps">Bandwidth</label></div>
+                    <div class="sqm-control"><div class="input-append"><input type="text" id="bw_in_Mbps" value="10"><span class="add-on">Mbps</span></div></div>
                 </div>
-                <div>
-                    <span style="display: inline-block; width:68px;">Percentage</span>:<input type="text" class="span2" style="margin: 1px 5px;" id="bw_percent" value="95"> %
+                <div class="sqm-row">
+                    <div class="sqm-label"><label for="bw_percent">Percentage</label></div>
+                    <div class="sqm-control"><div class="input-append"><input type="text" id="bw_percent" value="95"><span class="add-on">%</span></div></div>
                 </div>
-                <div>
-                    <span style="display: inline-block; width:68px;">Result</span>:<input type="text" readonly class="span2" style="margin: 1px 5px;" id="bw_result" value=""> kbit/s
+                <div class="sqm-row">
+                    <div class="sqm-label"><label for="bw_result">Result</label></div>
+                    <div class="sqm-control"><div class="input-append"><input type="text" id="bw_result" readonly value=""><span class="add-on">Mbit/s</span></div></div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" id="bw_set_down_action" class="btn btn-primary">Set download speed</button>
-                <button type="button" id="bw_set_up_action" class="btn btn-primary">Set upload speed</button>
-            </div>
-        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" id="bw_set_down_action" class="btn btn-primary">Set download speed</button>
+        <button type="button" id="bw_set_up_action" class="btn btn-primary">Set upload speed</button>
     </div>
 </div>
 <script>
@@ -352,7 +378,7 @@ function getHash(){
         //wait document ready
         $(function() {
             var update_bw_result = function(){
-                var bw_val = $('#bw_in_Mbps').val() * 1024 * $('#bw_percent').val() / 100;
+                var bw_val = $('#bw_in_Mbps').val() * $('#bw_percent').val() / 100;
                 bw_val = Math.ceil(bw_val);
                 $('#bw_result').val(bw_val);
             };
@@ -360,11 +386,11 @@ function getHash(){
             $('#bw_in_Mbps').keyup(update_bw_result);
             $('#bw_percent').keyup(update_bw_result);
             $('#bw_set_down_action').click(function(){
-                $('#sqm_down_speed').val($('#bw_result').val());
+                $('#sqm_download_mbps').val($('#bw_result').val());
                 $('#bw_calc_dialog').modal('hide');
             });
             $('#bw_set_up_action').click(function(){
-                $('#sqm_up_speed').val($('#bw_result').val());
+                $('#sqm_upload_mbps').val($('#bw_result').val());
                 $('#bw_calc_dialog').modal('hide');
             });
         });

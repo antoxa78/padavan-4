@@ -337,6 +337,7 @@ void wan6_up(char *wan_ifname, int unit)
 {
 	int ipv6_type, allow_ra;
 	char *wan_addr6, *wan_gate6, *wan_addr4, *wan_gate4;
+	char ll6[INET6_ADDRSTRLEN];
 
 	ipv6_type = get_ipv6_type();
 	if (ipv6_type == IPV6_DISABLED)
@@ -380,6 +381,11 @@ void wan6_up(char *wan_ifname, int unit)
 			control_if_ipv6_privacy(wan_ifname, allow_ra && nvram_match("ip6_wan_priv", "1"));
 			control_if_ipv6_autoconf(wan_ifname, allow_ra);
 			control_if_ipv6_radv(wan_ifname, 1);
+			/* PPP keeps its IPv6CP link-local across an interface
+			 * disable only until the interface is reset.  Restore a
+			 * link-local so odhcp6c can reach the DHCPv6 server. */
+			if (!get_ifaddr6(wan_ifname, 1, ll6))
+				doSystem("ip -6 addr add fe80::1/64 dev %s", wan_ifname);
 			/* wait for interface ready */
 			sleep(2);
 			start_dhcp6c(wan_ifname);
@@ -584,6 +590,84 @@ static int dhcp6c_prefix_to_lan(const char *prefixes, char *out, size_t outlen)
 	return 1;
 }
 
+static int
+dhcp6c_prefix_to_wan(const char *prefixes, char *out, size_t outlen)
+{
+	char buf[512];
+	char *p, *entry, *comma, *slash;
+	struct in6_addr addr6;
+	int plen;
+
+	if (!prefixes || !*prefixes)
+		return 0;
+
+	snprintf(buf, sizeof(buf), "%s", prefixes);
+	entry = strtok_r(buf, " ", &p);
+	if (!entry)
+		return 0;
+
+	comma = strchr(entry, ',');
+	if (comma)
+		*comma = 0;
+
+	slash = strchr(entry, '/');
+	plen = slash ? atoi(slash + 1) : 64;
+	if (plen < 0 || plen > 64)
+		return 0;
+
+	if (ipv6_from_string(entry, &addr6) < 0)
+		return 0;
+
+	ipv6_to_net(&addr6, plen);
+	if (plen < 64) {
+		/* Use the first /64 of the delegated prefix.  The LAN uses
+		 * the next /64 (s6_addr[7] |= 0x01), so they do not collide. */
+		addr6.s6_addr[15] = 1;
+	} else {
+		/* /64 delegation: keep the LAN ::1 and use ::2 for WAN. */
+		addr6.s6_addr[15] = 2;
+	}
+
+	if (!inet_ntop(AF_INET6, &addr6, out, outlen))
+		return 0;
+
+	snprintf(out + strlen(out), outlen - strlen(out), "/128");
+	return 1;
+}
+
+static void
+dhcp6c_update_wan_pd(const char *ifname, const char *prefixes, int have_ia_na)
+{
+	char wan_addr6[INET6_ADDRSTRLEN + 8];
+	char *old_addr6;
+
+	if (!ifname || !*ifname)
+		return;
+
+	old_addr6 = get_wan_unit_value(0, "addr6_pd");
+
+	if (have_ia_na) {
+		/* The ISP supplied an IA-NA address; do not add a PD one. */
+		if (*old_addr6) {
+			doSystem("ip -6 addr del %s dev %s", old_addr6, ifname);
+			set_wan_unit_value(0, "addr6_pd", "");
+		}
+		return;
+	}
+
+	if (!dhcp6c_prefix_to_wan(prefixes, wan_addr6, sizeof(wan_addr6)))
+		return;
+
+	if (strcmp(old_addr6, wan_addr6) == 0)
+		return;
+
+	if (*old_addr6)
+		doSystem("ip -6 addr del %s dev %s", old_addr6, ifname);
+
+	doSystem("ip -6 addr replace %s dev %s", wan_addr6, ifname);
+	set_wan_unit_value(0, "addr6_pd", wan_addr6);
+}
+
 static void dhcp6c_update_lan(void)
 {
 	char lan_addr6[INET6_ADDRSTRLEN + 4];
@@ -607,6 +691,7 @@ static void dhcp6c_clear(const char *ifname)
 		clear_if_addr6((char *)ifname);
 	}
 
+	set_wan_unit_value(0, "addr6_pd", "");
 	set_wan_unit_value(0, "dns6", "");
 	update_resolvconf(0, 0);
 
@@ -648,11 +733,15 @@ int dhcp6c_main(int argc, char **argv)
 		dhcp6c_apply_routes(ifname, getenv("RA_ROUTES"));
 		dhcp6c_update_dns();
 		dhcp6c_update_lan();
+		dhcp6c_update_wan_pd(ifname, getenv("PREFIXES"),
+			getenv("ADDRESSES") && *(getenv("ADDRESSES")));
 	} else if (!strcmp(state, "ra-updated")) {
 		/* Do not clear DHCPv6 addresses on an RA-only update. */
 		dhcp6c_apply_routes(ifname, getenv("RA_ROUTES"));
 		dhcp6c_update_dns();
 		dhcp6c_update_lan();
+		dhcp6c_update_wan_pd(ifname, getenv("PREFIXES"),
+			getenv("ADDRESSES") && *(getenv("ADDRESSES")));
 	} else if (!strcmp(state, "informed")) {
 		dhcp6c_update_dns();
 	} else if (!strcmp(state, "stopped") || !strcmp(state, "unbound")) {

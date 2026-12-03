@@ -92,10 +92,6 @@ static int
 addpeerdscprule(int proto, unsigned char dscp,
            const char * iaddr, unsigned short iport,
            const char * rhost, unsigned short rport);
-static int
-addpeerdscprule2(int proto, unsigned char dscp,
-           const char * iaddr, unsigned short iport,
-           const char * rhost, unsigned short rport);
 
 
 /* dummy init and shutdown functions
@@ -291,8 +287,10 @@ add_filter_rule2(const char * ifname,
 	UNUSED(ifname);
 	UNUSED(eport);
 	UNUSED(desc);
-	addpeerdscprule(proto, 0x2, iaddr, iport, rhost, iport);
-	addpeerdscprule2(proto, 0x3, iaddr, iport, rhost, iport);
+	/* DSCP marking is optional and only works when xt_DSCP is loaded.
+	 * These unconditional rules made every UPnP mapping log
+	 * "No chain/target/match by that name"; firewall filtering and the
+	 * NAT redirect are handled below without them. */
 	return add_filter_rule(proto, rhost, iaddr, iport);
 }
 
@@ -1435,73 +1433,6 @@ addpeerdscprule(int proto, unsigned char dscp,
 	free(e);
 	return r;
 }
-
-static int
-addpeerdscprule2(int proto, unsigned char dscp,
-           const char * iaddr, unsigned short iport,
-           const char * rhost, unsigned short rport)
-{
-	int r = 0;
-	struct ipt_entry * e;
-	struct ipt_entry * tmp;
-	struct ipt_entry_match *match = NULL;
-	struct ipt_entry_target *target = NULL;
-
-	e = calloc(1, sizeof(struct ipt_entry));
-	if(!e) {
-		syslog(LOG_ERR, "%s: calloc(%d) error", "addpeerdscprule",
-		       (int)sizeof(struct ipt_entry));
-		return -1;
-	}
-	e->ip.proto = proto;
-	/* TODO: Fill port matches and SNAT */
-	if(proto == IPPROTO_TCP) {
-		match = get_tcp_match(0, rport);
-	} else {
-		match = get_udp_match(0, rport);
-	}
-	e->nfcache = NFC_IP_DST_PT ;
-	target = get_dscp_target(dscp);
-	e->ip.src.s_addr = inet_addr(iaddr);
-	e->ip.smsk.s_addr = INADDR_NONE;
-	e->nfcache |= NFC_UNKNOWN;
-	tmp = realloc(e, sizeof(struct ipt_entry)
-	               + match->u.match_size
-				   + target->u.target_size);
-	if(!tmp) {
-		syslog(LOG_ERR, "%s: realloc(%d) error", "addpeerdscprule",
-		       (int)(sizeof(struct ipt_entry) + match->u.match_size + target->u.target_size));
-		free(e);
-		free(match);
-		free(target);
-		return -1;
-	}
-	e = tmp;
-	memcpy(e->elems, match, match->u.match_size);
-	memcpy(e->elems + match->u.match_size, target, target->u.target_size);
-	e->target_offset = sizeof(struct ipt_entry)
-	                   + match->u.match_size;
-	e->next_offset = sizeof(struct ipt_entry)
-	                 + match->u.match_size
-					 + target->u.target_size;
-
-	
-	/* remote host */
-	if(rhost && (rhost[0] != '\0') && (0 != strcmp(rhost, "*")))
-	{
-		e->ip.dst.s_addr = inet_addr(rhost);
-		e->ip.dmsk.s_addr = INADDR_NONE;
-	}
-
-	r = iptc_init_verify_and_append("mangle", "FORWARD", e,
-	                                "addpeerDSCPrule");
-	free(target);
-	free(match);
-	free(e);
-	return r;
-}
-
-
 
 /* ================================= */
 static struct ipt_entry_target *

@@ -159,6 +159,9 @@ table td {text-align: center; }
                                             </div>
 
                                             <div id="mode_desc" style="margin-left: 0px; margin-top: 10px; margin-right: 10px;" class="alert alert-info"><#OP_GW_desc1#></div>
+                                            <div class="alert alert-warning" style="margin-left: 0px; margin-top: 10px; margin-right: 10px;">
+                                                Switching from AP mode to Router mode automatically changes the LAN IP to <b>192.168.2.1</b> if it would overlap the upstream router's subnet. After the reboot, reconnect to <b>http://192.168.2.1/</b>.
+                                            </div>
                                         </div>
 
                                         <div style="margin-top: 10px; margin-right: 10px; margin-left: 10px;">

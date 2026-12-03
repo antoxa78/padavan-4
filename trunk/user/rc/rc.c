@@ -57,6 +57,7 @@ nvram_restore_defaults(void)
 {
 	struct nvram_pair *np;
 	int restore_defaults;
+	int ip6_service_fixed = 0;
 	char tmp[32] = {0};
 	unsigned char buffer[2] = {0};
 	char lan_mac[] = "FFFF";
@@ -92,12 +93,24 @@ nvram_restore_defaults(void)
 
 	klogctl(8, NULL, nvram_get_int("console_loglevel"));
 
+	/*
+	 * An empty ip6_service used to be the "disabled" sentinel.  A flash
+	 * or config restore could therefore silently disable IPv6 while all
+	 * other IPv6 settings were preserved.  Treat an empty value as lost
+	 * configuration and restore the native DHCPv6 default; the web UI
+	 * now stores the explicit "disabled" sentinel instead.
+	 */
+	if (!*(nvram_safe_get("ip6_service"))) {
+		nvram_set("ip6_service", "dhcp6");
+		ip6_service_fixed = 1;
+	}
+
 	/* load static values */
 	nvram_modem_type = nvram_get_int("modem_type");
 	nvram_modem_rule = nvram_get_int("modem_rule");
 	nvram_ipv6_type = get_ipv6_type();
 
-	return restore_defaults;
+	return restore_defaults || ip6_service_fixed;
 }
 
 static void

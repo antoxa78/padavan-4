@@ -144,7 +144,7 @@ start_vpn_client(void)
 	fprintf(fp, "novj nobsdcomp nodeflate\n");
 
 	if (i_mppe == 3) {
-		fprintf(fp, "nomppe nomppc\n");
+		fprintf(fp, "nomppe\n");
 	} else {
 		if (i_mppe == 1) {
 			fprintf(fp, "+mppe\n");
@@ -175,7 +175,7 @@ start_vpn_client(void)
 	fprintf(fp, "ip-up-script %s\n", VPNC_PPP_UP_SCRIPT);
 	fprintf(fp, "ip-down-script %s\n", VPNC_PPP_DW_SCRIPT);
 
-	fprintf(fp, "minunit %d\n", VPNC_PPP_UNIT);
+
 	fprintf(fp, "ktune\n");
 
 	/* user specific options */

@@ -119,8 +119,11 @@ func_start()
 		[ -f "${old_path}/${i}.pub" ] && mv -n "${old_path}/${i}.pub" "$dir_storage"
 	done
 
-	if [ ! -f "$rsa_key" ] || [ ! -f "$ed25519_key" ] ; then
-		/usr/bin/ssh-keygen -A
+	if [ ! -f "$rsa_key" ] ; then
+		/usr/bin/ssh-keygen -t rsa -b 2048 -f "$rsa_key" -N ""
+	fi
+	if [ ! -f "$ed25519_key" ] ; then
+		/usr/bin/ssh-keygen -t ed25519 -f "$ed25519_key" -N ""
 	fi
 
 	if [ ! -f "$sshd_config" ] ; then

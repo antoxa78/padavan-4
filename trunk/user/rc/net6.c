@@ -50,7 +50,7 @@ void control_if_ipv6_all(int enable)
 {
 	int i;
 	char tmp[64];
-	char* if6_on[] = { "default", "lo", IFNAME_BR, NULL };
+	char* if6_on[] = { "default", "all", "lo", IFNAME_BR, "ppp0", NULL };
 	char* if6_off[] = { "default", "all", NULL };
 	char* rad_off[] = { "default", "lo", "sit0", IFNAME_MAC, NULL };
 
@@ -69,6 +69,13 @@ void control_if_ipv6_all(int enable)
 		
 		for (i=0; if6_on[i] != NULL; i++)
 			set_interface_conf_int("ipv6", if6_on[i], "disable_ipv6", 0);
+
+		/* The physical WAN interface keeps its own disable_ipv6 flag. */
+		{
+			char *wan_ifname = get_wan_unit_value(0, "ifname");
+			if (*wan_ifname)
+				set_interface_conf_int("ipv6", wan_ifname, "disable_ipv6", 0);
+		}
 		
 		sprintf(tmp, "/proc/sys/net/ipv6/neigh/%s/%s", IFNAME_BR, "gc_stale_time");
 		fput_int(tmp, 900); // ARP cache 15m
@@ -151,9 +158,12 @@ void full_restart_ipv6(int ipv6_type_old)
 #endif
 	stop_upnp();
 	stop_dhcp6c();
-	stop_dns_dhcpd();
 
 	if (ipv6_type == IPV6_DISABLED) {
+		/* Removing IPv6 RA/DHCPv6 requires regenerating the dnsmasq
+		 * configuration.  For the enable path, keep the existing
+		 * dnsmasq running so IPv4 DNS does not disappear. */
+		stop_dns_dhcpd();
 		clear_all_route6();
 		clear_all_addr6();
 		clear_if_neigh6(IFNAME_BR);
@@ -167,15 +177,42 @@ void full_restart_ipv6(int ipv6_type_old)
 		restart_firewall();
 		start_dns_dhcpd(0);
 	} else {
+		char *wan_ifname = get_wan_unit_value(0, "ifname_t");
+		char *wan_ipaddr = get_wan_unit_value(0, "ipaddr");
+
 		set_libc_gai(0);
 		control_if_ipv6_all(1);
 		clear_all_addr6();
 		reset_lan6_vars();
 		reload_lan_addr6();
-		full_restart_wan();
+
+		/*
+		 * Do not tear down an already working IPv4 WAN just to enable
+		 * IPv6.  full_restart_wan() stops PPPoE and dnsmasq, which made
+		 * the router look like it had no internet for ~20 seconds.
+		 * Restart only the IPv6 client on the existing WAN interface.
+		 */
+		if (*wan_ifname && is_interface_exist(wan_ifname) &&
+		    is_valid_ipv4(wan_ipaddr) && strcmp(wan_ipaddr, "0.0.0.0") != 0) {
+			/*
+			 * Keep the PPP interface's IPv6 link-local address:
+			 * wan6_down() flushes it, and pppd does not renegotiate
+			 * IPv6CP on an already-established session.  Without the
+			 * link-local address odhcp6c cannot send DHCPv6.
+			 */
+			stop_dhcp6c();
+			clear_if_route6(wan_ifname);
+			wan6_up(wan_ifname, 0);
+		} else {
+			full_restart_wan();
+		}
+
 		if (!is_dns_dhcpd_run())
 			start_dns_dhcpd(0);
+		else if (nvram_get_int("ip6_lan_auto") == 0)
+			restart_dhcpd();
 		reload_nat_modules();
+		restart_firewall();
 	}
 #if defined (APP_NFSD)
 	run_nfsd();

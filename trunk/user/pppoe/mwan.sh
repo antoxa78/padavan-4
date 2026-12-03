@@ -32,9 +32,9 @@ for i in $(seq 1 $PPP_NUM)
 do
 let count=$i-1
 if [ "$sync" = "1" ]; then
-    echo "syncppp $PPP_NUM user $userid password $userpw +ipv6 refuse-eap plugin rp-pppoe.so nic-macvlan"$i" persist maxfail 0 holdoff 10 ipcp-accept-remote ipcp-accept-local noipdefault mtu "$usermtu" mru "$usermru" usepeerdns default-asyncmap nopcomp noaccomp novj nobsdcomp nodeflate nomppe nomppc lcp-echo-interval 20 lcp-echo-failure 6 minunit 0 linkname wan"$count" ktune" > /tmp/ppp/options.wan0
+    echo "syncppp $PPP_NUM user $userid password $userpw +ipv6 refuse-eap plugin rp-pppoe.so nic-macvlan"$i" persist maxfail 0 holdoff 10 ipcp-accept-remote ipcp-accept-local noipdefault mtu "$usermtu" mru "$usermru" usepeerdns default-asyncmap nopcomp noaccomp novj nobsdcomp nodeflate nomppe lcp-echo-interval 20 lcp-echo-failure 6 linkname wan"$count" ktune" > /tmp/ppp/options.wan0
 else
-    echo "user $userid password $userpw +ipv6 refuse-eap plugin rp-pppoe.so nic-macvlan"$i" persist maxfail 0 holdoff 10 ipcp-accept-remote ipcp-accept-local noipdefault mtu "$usermtu" mru "$usermru" usepeerdns default-asyncmap nopcomp noaccomp novj nobsdcomp nodeflate nomppe nomppc lcp-echo-interval 20 lcp-echo-failure 6 minunit 0 linkname wan"$count" ktune" > /tmp/ppp/options.wan0
+    echo "user $userid password $userpw +ipv6 refuse-eap plugin rp-pppoe.so nic-macvlan"$i" persist maxfail 0 holdoff 10 ipcp-accept-remote ipcp-accept-local noipdefault mtu "$usermtu" mru "$usermru" usepeerdns default-asyncmap nopcomp noaccomp novj nobsdcomp nodeflate nomppe lcp-echo-interval 20 lcp-echo-failure 6 linkname wan"$count" ktune" > /tmp/ppp/options.wan0
 fi
 /usr/sbin/pppd file /tmp/ppp/options.wan0
 done

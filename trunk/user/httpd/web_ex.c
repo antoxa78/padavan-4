@@ -868,6 +868,21 @@ set_wifi_mrate(const char* ifname, const char* value, int is_aband)
 	doSystem("iwpriv %s set %s=%d", ifname, "McastMcs", i_mmcs);
 }
 
+static int
+cgi_same_subnet(const char *ip1, const char *ip2, const char *mask)
+{
+	unsigned int a1, a2, m;
+
+	a1 = ntohl(inet_addr(ip1));
+	a2 = ntohl(inet_addr(ip2));
+	m  = ntohl(inet_addr(mask));
+
+	if (a1 == INADDR_NONE || a2 == INADDR_NONE || m == INADDR_NONE)
+		return 0;
+
+	return (a1 & m) == (a2 & m);
+}
+
 static void
 validate_nvram_lan_param(const char *nvram_name, in_addr_t lan_addr, in_addr_t lan_mask)
 {
@@ -1022,6 +1037,31 @@ validate_asp_apply(webs_t wp, int sid)
 		
 		if (!strcmp(v->name, "http_passwd"))
 			pass_changed = 1;
+
+		/* Switching from AP mode to router mode with the LAN and the
+		 * upstream gateway in the same subnet makes the WAN DHCP lease
+		 * collide with the LAN. Move the LAN to 192.168.2.1 in that
+		 * case so the router stays reachable. */
+		if (!strcmp(v->name, "sw_mode")) {
+			int new_mode = atoi(value);
+			if ((new_mode == 1 || new_mode == 4) &&
+			    nvram_get_int("sw_mode") == 3) {
+				const char *lan_ip = nvram_safe_get("lan_ipaddr");
+				const char *lan_mask = nvram_safe_get("lan_netmask");
+				const char *upstream = nvram_safe_get("lan_gateway");
+				if (is_valid_ipv4(lan_ip) && is_valid_ipv4(lan_mask) &&
+				    is_valid_ipv4(upstream) &&
+				    strcmp(lan_ip, upstream) != 0 &&
+				    cgi_same_subnet(lan_ip, upstream, lan_mask)) {
+					nvram_set("lan_ipaddr", "192.168.2.1");
+					nvram_set("lan_netmask", "255.255.255.0");
+					nvram_set("lan_gateway", "192.168.2.1");
+					nvram_set("dhcp_start", "192.168.2.2");
+					nvram_set("dhcp_end", "192.168.2.244");
+					lanip_changed = 1;
+				}
+			}
+		}
 		
 		if (!strcmp(v->name, "lan_ipaddr") || !strcmp(v->name, "lan_netmask"))
 			lanip_changed = 1;
@@ -1815,7 +1855,12 @@ wanlink_hook(int eid, webs_t wp, int argc, char **argv)
 			if (ipv6_type == IPV6_6IN4 || ipv6_type == IPV6_6TO4 || ipv6_type == IPV6_6RD) {
 				wan6_ifname = IFNAME_SIT;
 			} else {
-				if (!wan6_ifname)
+				/* PPPoE keeps the IPv6 address on ppp0, not on the
+				 * physical WAN interface. */
+				char *ifname6 = nvram_safe_get("wan0_ifname6");
+				if (*ifname6)
+					wan6_ifname = ifname6;
+				else if (!wan6_ifname)
 					wan6_ifname = man_ifname;
 			}
 			

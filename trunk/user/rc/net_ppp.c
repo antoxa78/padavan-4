@@ -247,6 +247,11 @@ launch_wan_pppd(int unit, int wan_proto)
 
 	snprintf(options, sizeof(options), "/tmp/ppp/options.wan%d", unit);
 
+	/* pppd 2.5.x writes /etc/ppp/resolv.conf when usepeerdns is set.
+	 * /etc is tmpfs and the directory may not exist on a fresh boot,
+	 * which makes pppd log a spurious failure. */
+	doSystem("mkdir -p /etc/ppp");
+
 	/* Generate options file */
 	if (!(fp = fopen(options, "w"))) {
 		perror(options);
@@ -358,7 +363,7 @@ launch_wan_pppd(int unit, int wan_proto)
 	if (wan_proto != IPV4_WAN_PROTO_PPPOE) {
 		int mppe_mode = get_wan_unit_value_int(unit, "ppp_mppe");
 		if (mppe_mode == 0) {
-			fprintf(fp, "nomppe nomppc\n");
+			fprintf(fp, "nomppe\n");
 		} else {
 			if (mppe_mode == 2) {
 				fprintf(fp, "+mppe\n");
@@ -375,7 +380,7 @@ launch_wan_pppd(int unit, int wan_proto)
 			fprintf(fp, "nomppe-stateful\n");
 		}
 	} else {
-		fprintf(fp, "nomppe nomppc\n");
+		fprintf(fp, "nomppe\n");
 	}
 
 	if (get_wan_unit_value_int(unit, "ppp_lcp") > 0) {
@@ -386,7 +391,6 @@ launch_wan_pppd(int unit, int wan_proto)
 	if (get_wan_unit_value_int(unit, "ppp_alcp") > 0)
 		fprintf(fp, "lcp-echo-adaptive\n");
 
-	fprintf(fp, "minunit %d\n", unit);
 	fprintf(fp, "linkname wan%d\n", unit);
 	fprintf(fp, "ktune\n");
 

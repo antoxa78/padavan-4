@@ -55,7 +55,7 @@ func_start()
 	fi
 
 	ip6_service=`nvram get ip6_service`
-	if [ -z "$ip6_service" ] && [ -d /proc/sys/net/ipv6 ] ; then
+	if { [ -z "$ip6_service" ] || [ "$ip6_service" = "disabled" ]; } && [ -d /proc/sys/net/ipv6 ] ; then
 		key_4="-4"
 	fi
 

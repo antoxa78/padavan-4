@@ -66,7 +66,7 @@ configure:
 		--disable-tls-srp \
 		--disable-libcurl-option \
 		--disable-threaded-resolver \
-		--without-ca-bundle \
+		--with-ca-bundle=/etc/ssl/certs/ca-certificates.crt \
 		--without-libidn2 \
 		--without-libpsl \
 		--without-libssh2 \

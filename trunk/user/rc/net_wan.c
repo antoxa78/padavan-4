@@ -795,10 +795,13 @@ static void
 create_cb_links(void)
 {
 	mkdir("/tmp/ppp", 0777);
+	mkdir("/etc/ppp", 0777);
 	mkdir(PPP_PEERS_DIR, 0777);
 	
 	symlink("/sbin/rc", "/tmp/ppp/ip-up");
 	symlink("/sbin/rc", "/tmp/ppp/ip-down");
+	symlink("/sbin/rc", "/etc/ppp/ip-up");
+	symlink("/sbin/rc", "/etc/ppp/ip-down");
 	symlink("/sbin/rc", SCRIPT_UDHCPC_WAN);
 	symlink("/sbin/rc", SCRIPT_UDHCPC_VIPTV);
 	symlink("/sbin/rc", SCRIPT_ZCIP_WAN);
@@ -807,6 +810,8 @@ create_cb_links(void)
 #if defined (USE_IPV6)
 	symlink("/sbin/rc", "/tmp/ppp/ipv6-up");
 	symlink("/sbin/rc", "/tmp/ppp/ipv6-down");
+	symlink("/sbin/rc", "/etc/ppp/ipv6-up");
+	symlink("/sbin/rc", "/etc/ppp/ipv6-down");
 	symlink("/sbin/rc", SCRIPT_DHCP6C_WAN);
 #endif
 }
@@ -822,10 +827,14 @@ remove_cb_links(void)
 	unlink(SCRIPT_WPACLI_WAN);
 	unlink("/tmp/ppp/ip-up");
 	unlink("/tmp/ppp/ip-down");
+	unlink("/etc/ppp/ip-up");
+	unlink("/etc/ppp/ip-down");
 #if defined (USE_IPV6)
 	unlink(SCRIPT_DHCP6C_WAN);
 	unlink("/tmp/ppp/ipv6-up");
 	unlink("/tmp/ppp/ipv6-down");
+	unlink("/etc/ppp/ipv6-up");
+	unlink("/etc/ppp/ipv6-down");
 #endif
 }
 
@@ -1282,8 +1291,10 @@ wan_up(char *wan_ifname, int unit, int is_static)
 			route_add(wan_ifname, 1, wan_gate, NULL, "255.255.255.255");
 	}
 
-	/* default route via default gateway */
-	if (wan_gate)
+	/* default route: point-to-point links use the interface itself */
+	if (ppp_ifindex(wan_ifname) >= 0)
+		route_add(wan_ifname, 1, "0.0.0.0", NULL, "0.0.0.0");
+	else if (wan_gate)
 		route_add(wan_ifname, 1, "0.0.0.0", wan_gate, "0.0.0.0");
 
 #if 0
@@ -2598,8 +2609,11 @@ int start_udhcpc_wan(char *wan_ifname, int unit, int wait_lease)
 	if (is_man_wisp(wan_ifname) || is_usbnet_interface(wan_ifname))
 		dhcp_argv[7] = "-t6";
 
-	if (wait_lease)
-		dhcp_argv[index++] = "-b";	/* Background if lease is not obtained (timeout 4*4 sec) */
+	/* Always background if no lease.  Otherwise udhcpc stays in the
+	 * foreground when the WAN cable is unplugged and start_wan() never
+	 * returns, so httpd/sshd are never started. */
+	(void)wait_lease;
+	dhcp_argv[index++] = "-b";	/* Background if lease is not obtained (timeout 4*4 sec) */
 
 	wan_hostname = get_wan_unit_value(unit, "hostname");
 	if (strlen(wan_hostname) > 0) {

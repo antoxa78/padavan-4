@@ -294,9 +294,26 @@ start_dns_dhcpd(int is_ap_mode)
 {
 	FILE *fp;
 	int i_verbose, i_dhcp_enable, is_dhcp_used, is_dns_used,filter_aaaa;
+	int lock;
 	char dhcp_start[32], dhcp_end[32], dns_all[64], dnsv6[40];
 	char *ipaddr, *netmask, *gw, *dns1, *dns2, *dns3, *wins, *domain, *dns6;
 	const char *storage_dir = "/etc/storage/dnsmasq";
+
+	/* DHCPv6 prefix updates and the boot/watchdog paths can try to start
+	 * dnsmasq concurrently.  Serialize them and never launch a second
+	 * instance on the same port. */
+	lock = file_lock("dnsmasq");
+	if (lock < 0)
+		return -1;
+	if (is_dns_dhcpd_run()) {
+		file_unlock(lock);
+		return 0;
+	}
+
+	/* adblock's dnsmasq fragment references this file; create it before
+	 * dnsmasq starts so a missing file cannot kill DHCP/DNS at boot. */
+	doSystem("mkdir -p /tmp/adblock");
+	create_file("/tmp/adblock/wildcard.conf");
 
 	i_dhcp_enable = is_dhcpd_enabled(is_ap_mode);
 	i_verbose = nvram_get_int("dhcp_verbose");
@@ -320,8 +337,10 @@ start_dns_dhcpd(int is_ap_mode)
 	}
 
 	/* create /etc/dnsmasq.conf */
-	if (!(fp = fopen("/etc/dnsmasq.conf", "w")))
+	if (!(fp = fopen("/etc/dnsmasq.conf", "w"))) {
+		file_unlock(lock);
 		return errno;
+	}
 
 	fprintf(fp, "user=%s\n"
 		    "resolv-file=%s\n"
@@ -504,9 +523,13 @@ start_dns_dhcpd(int is_ap_mode)
 	if (is_dns_used)
 		fill_dnsmasq_servers();
 
-	if (is_dns_used || is_dhcp_used)
-		return eval("/usr/sbin/dnsmasq");
+	if (is_dns_used || is_dhcp_used) {
+		int ret = eval("/usr/sbin/dnsmasq");
+		file_unlock(lock);
+		return ret;
+	}
 
+	file_unlock(lock);
 	return 0;
 }
 
@@ -523,8 +546,28 @@ stop_dns_dhcpd(void)
 int
 restart_dhcpd(void)
 {
+	int i, ret, lock;
+
+	lock = file_lock("dnsmasq_restart");
+	if (lock < 0)
+		return -1;
+
 	stop_dns_dhcpd();
-	return start_dns_dhcpd(get_ap_mode());
+
+	/* Wait for the old listener to release port 53 before starting the
+	 * replacement.  This closes the boot/DHCPv6-prefix race that left
+	 * DNS down until the watchdog ran. */
+	for (i = 0; i < 10 && is_dns_dhcpd_run(); i++)
+		usleep(200000);
+
+	ret = start_dns_dhcpd(get_ap_mode());
+	if (!is_dns_dhcpd_run()) {
+		usleep(500000);
+		ret = start_dns_dhcpd(get_ap_mode());
+	}
+
+	file_unlock(lock);
+	return ret;
 }
 
 int

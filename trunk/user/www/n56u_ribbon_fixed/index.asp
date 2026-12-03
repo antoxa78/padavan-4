@@ -590,21 +590,9 @@ $j(document).ready(function(){
 </script>
 
 <style>
-    .arrow-right{
-        position: absolute;
-        margin-top: -39px;
-        margin-left: 69px;
-        display: none;
-    }
-
     .badge{
         padding: 2px;
         padding-bottom: 3px;
-    }
-
-    .table-big td{
-        padding-top: 16px;
-        padding-bottom: 16px;
     }
 
     .progress {
@@ -615,6 +603,119 @@ $j(document).ready(function(){
         background-image: -o-linear-gradient(top, #f3f3f3, #dddddd);
         background-image: linear-gradient(top, #f3f3f3, #dddddd);
         filter: progid:dximagetransform.microsoft.gradient(startColorstr='#f3f3f3', endColorstr='#dddddd', GradientType=0);
+    }
+
+    /* Device map column.
+       Keep the #F5F5F5 background: big-icons.png is opaque in that colour. */
+    .well.device-map, .box.status-panel {
+        background-color: #f5f5f5;
+        border: 1px solid #dcdcdc;
+        border-radius: 6px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .well.device-map {
+        height: 595px;
+        padding: 8px 0;
+    }
+    .device-map .table {
+        margin: 0;
+    }
+    .device-map .table td {
+        border: 0;
+        padding: 12px 0;
+    }
+    .device-map .big-icons {
+        position: relative;
+        margin: 0 auto;
+    }
+
+    /* Hover and selected states. The overlay also enlarges the click target. */
+    .device-map a > .big-icons {
+        cursor: pointer;
+    }
+    .device-map a > .big-icons:before {
+        content: "";
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        bottom: -10px;
+        left: -10px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        transition: background-color 0.15s, border-color 0.15s;
+    }
+    .device-map a > .big-icons:hover:before {
+        background-color: rgba(0, 109, 204, 0.07);
+        border-color: rgba(0, 109, 204, 0.25);
+    }
+    .device-map a > .big-icons[class*="-active"]:before {
+        background-color: rgba(0, 109, 204, 0.10);
+        border-color: #006dcc;
+        box-shadow: 0 0 0 3px rgba(0, 109, 204, 0.15);
+    }
+    .device-map a {
+        outline: 0;
+    }
+    .device-map a:focus-visible {
+        display: block;
+        outline: 2px solid #006dcc !important;
+        outline-offset: -2px;
+    }
+    /* The highlight above replaces the arrow marker. */
+    .arrow-right {
+        display: none !important;
+    }
+
+    /* Status badges, pinned to the lower right corner of each icon.
+       !important overrides the inline padding set by the page scripts. */
+    .tile-badge {
+        position: relative;
+        z-index: 2;
+        width: 48px;
+        height: 0;
+        margin: 0 auto;
+    }
+    .tile-badge .badge {
+        position: absolute;
+        top: -14px;
+        left: 36px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 !important;
+        line-height: 20px;
+        text-align: center;
+        border-radius: 10px;
+        box-shadow: 0 0 0 2px #f5f5f5;
+        pointer-events: none;
+    }
+    .tile-badge #clientNumber {
+        padding: 0 4px !important;
+        margin-left: -4px;
+    }
+    .tile-badge .badge i {
+        margin-top: 3px;
+        vertical-align: top;
+    }
+
+    /* Status panel */
+    .box.status-panel {
+        overflow: hidden;
+    }
+    .box.status-panel h2.box_head {
+        height: 40px;
+        margin: 0;
+        line-height: 40px;
+        font-size: 15px;
+        text-indent: 16px;
+        border-radius: 0;
+        background-color: #0066cc;
+        background-image: -webkit-linear-gradient(top, #0a7ad1, #0058b8);
+        background-image: linear-gradient(top, #0a7ad1, #0058b8);
+        background-image: linear-gradient(to bottom, #0a7ad1, #0058b8);
+        box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    }
+    .status-panel iframe {
+        display: block;
     }
 </style>
 </head>
@@ -707,60 +808,60 @@ $j(document).ready(function(){
 
                 <div class="row-fluid">
                     <div class="span2">
-                        <div class="well" style="height: 570px; padding-left: 18px;">
+                        <div class="well device-map">
                             <div id="tabMenu"></div>
 
-                            <table class="table table-big" style="margin-top: 12px;">
+                            <table class="table">
                                 <tbody>
                                     <tr id="row_internet">
                                         <td width="30%">
-                                            <a id="linkInternet" href="/device-map/internet.asp" target="statusframe" style="outline:0;">
+                                            <a id="linkInternet" href="/device-map/internet.asp" target="statusframe">
                                                 <div id="iconInternet" class="big-icons big-icons-globe" onclick="clickEvent(this);"></div>
                                             </a>
                                             <div id="overDiv" style="position:absolute; visibility:hidden; z-index:1000;"></div>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="internetStatus" style="padding-left: 3px;"></div></div>
+                                            <div class="tile-badge"><div id="internetStatus" style="padding-left: 3px;"></div></div>
                                             <div class="arrow-right" id="arrow-internet"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr id="row_radio">
                                         <td width="30%">
-                                            <a href="device-map/router2g.asp" target="statusframe" style="outline:0;"><div id="iconRouter" class="big-icons big-icons-router" onclick="clickEvent(this);"></div></a>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="wl_securitylevel_span" style="padding-right: 3px;"></div></div>
+                                            <a href="device-map/router2g.asp" target="statusframe"><div id="iconRouter" class="big-icons big-icons-router" onclick="clickEvent(this);"></div></a>
+                                            <div class="tile-badge"><div id="wl_securitylevel_span" style="padding-right: 3px;"></div></div>
                                             <div class="arrow-right" id="arrow-router"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr>
                                         <td>
-                                            <a id="clientStatusLink" href="device-map/clients.asp" target="statusframe" style="outline:0;"><div id="iconClient" class="big-icons big-icons-laptop" onclick="clickEvent(this);"></div></a>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><b><div id="clientNumber">&nbsp;</div></b></div>
+                                            <a id="clientStatusLink" href="device-map/clients.asp" target="statusframe"><div id="iconClient" class="big-icons big-icons-laptop" onclick="clickEvent(this);"></div></a>
+                                            <div class="tile-badge"><b><div id="clientNumber">&nbsp;</div></b></div>
                                             <div class="arrow-right" id="arrow-clients"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr id="row_usb_port1">
                                         <td width="30%">
                                             <div id="deviceIcon_0" class="big-icons big-icons-usb"></div>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="deviceDec_0"></div></div>
+                                            <div class="tile-badge"><div id="deviceDec_0"></div></div>
                                             <div class="arrow-right" id="arrow-usb1"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr id="row_usb_port2" style="display:none">
                                         <td width="30%">
                                             <div id="deviceIcon_1" class="big-icons big-icons-usb"></div>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="deviceDec_1"></div></div>
+                                            <div class="tile-badge"><div id="deviceDec_1"></div></div>
                                             <div class="arrow-right" id="arrow-usb2"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr id="row_ata_pool" style="display:none">
                                         <td width="30%">
                                             <div id="sataIcon" class="big-icons big-icons-ata"></div>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="sataDec"></div></div>
+                                            <div class="tile-badge"><div id="sataDec"></div></div>
                                             <div class="arrow-right" id="arrow-ata"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
                                     <tr id="row_mmc_slot" style="display:none">
                                         <td width="30%">
                                             <div id="cardIcon" class="big-icons big-icons-mmc"></div>
-                                            <div style="position: absolute; margin-top: -47px; margin-left: 50px;"><div id="cardDec"></div></div>
+                                            <div class="tile-badge"><div id="cardDec"></div></div>
                                             <div class="arrow-right" id="arrow-mmc"><img src="/bootstrap/img/arrow-right.png"></div>
                                         </td>
                                     </tr>
@@ -777,7 +878,7 @@ $j(document).ready(function(){
                     </div>
 
                     <div class="span10">
-                        <div class="box well grad_colour_dark_blue">
+                        <div class="box well grad_colour_dark_blue status-panel">
                             <div id="statusIcon" style="display: none"></div>
                             <h2 id="helpname" class="box_head round_top"></h2>
 

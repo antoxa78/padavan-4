@@ -44,6 +44,10 @@ function initial(){
 		$('tbl_ip6_con').style.display="none";
 		$('tbl_apply').style.display="none";
 	}else{
+		/* Legacy empty value meant "disabled"; store an explicit sentinel so
+		 * a lost/empty NVRAM value can be detected and migrated at boot. */
+		if (document.form.ip6_service.value == "")
+			document.form.ip6_service.value = "disabled";
 		change_ip6_service();
 		change_ip6_lan_radv();
 	}
@@ -413,7 +417,7 @@ function change_ip6_lan_dhcp(){
                                             <th width="50%"><#IP6_SVC#></th>
                                             <td align="left">
                                                 <select class="input" name="ip6_service" onchange="change_ip6_service()" >
-                                                    <option value="" <% nvram_match_x("", "ip6_service", "", "selected"); %>><#btn_Disabled#></option>
+                                                    <option value="disabled" <% nvram_match_x("", "ip6_service", "disabled", "selected"); %>><#btn_Disabled#></option>
                                                     <option value="static" <% nvram_match_x("", "ip6_service", "static", "selected"); %>>Native Static</option>
                                                     <option value="dhcp6" <% nvram_match_x("", "ip6_service", "dhcp6", "selected"); %>>Native DHCPv6</option>
                                                     <option value="6in4" <% nvram_match_x("", "ip6_service", "6in4", "selected"); %>>Tunnel 6in4</option>
