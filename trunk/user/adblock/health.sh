@@ -48,6 +48,19 @@ GW=$(ip route 2>/dev/null | awk '/^default / {
     for (i = 2; i <= NF; i++)
         if ($i == "via") { print $(i + 1); exit }
 }')
+# PPPoE default routes are "dev ppp0" with no via next-hop.
+if [ -z "$GW" ]; then
+    GW=$(nvram get wan0_gateway)
+fi
+case "$GW" in
+    ''|0.0.0.0) GW="" ;;
+esac
+if [ -z "$GW" ]; then
+    GW=$(nvram get wan_gateway)
+fi
+case "$GW" in
+    ''|0.0.0.0) GW="" ;;
+esac
 if [ -z "$GW" ] && [ "$(nvram get sw_mode)" = "3" ]; then
     GW=$(nvram get lan_gateway)
     [ "$GW" = "$(nvram get lan_ipaddr)" ] && GW=""
