@@ -261,6 +261,7 @@ function change_ip6_service(){
 	showhide_div('tbl_ip6_wan', ip6on);
 	showhide_div('tbl_ip6_dns', ip6on);
 	showhide_div('tbl_ip6_lan', ip6on);
+	showhide_div('tbl_ip6_pinhole', ip6on);
 
 	if (!ip6on) {
 		showhide_div('tbl_ip6_sit', 0);
@@ -644,6 +645,56 @@ function change_ip6_lan_dhcp(){
                                                 <input type="text" maxlength="6" size="6" name="ip6_lan_sflt" class="input" value="<% nvram_get_x("", "ip6_lan_sflt"); %>" onKeyPress="return is_number(this,event);"/>
                                                 &nbsp;<span style="color:#888;">[120..604800]</span>
                                             </td>
+                                        </tr>
+                                    </table>
+
+                                    <table width="100%" align="center" cellpadding="4" cellspacing="0" class="table" id="tbl_ip6_pinhole" style="display:none;">
+                                        <tr>
+                                            <th colspan="3" style="background-color:#E3E3E3;">IPv6 pinholes (WAN to LAN)</th>
+                                        </tr>
+                                        <tr>
+                                            <th width="55%">LAN IPv6 address</th>
+                                            <th>Protocol</th>
+                                            <th>Port</th>
+                                        </tr>
+                                        <tr>
+                                            <td><input type="text" maxlength="39" style="width:286px;" class="input" name="ip6_pinhole_ipaddr_0" value="<% nvram_get_x("","ip6_pinhole_ipaddr_0"); %>" /></td>
+                                            <td><select class="input" name="ip6_pinhole_proto_0">
+                                                <option value="" <% nvram_match_x("","ip6_pinhole_proto_0","","selected"); %>>&mdash;</option>
+                                                <option value="tcp" <% nvram_match_x("","ip6_pinhole_proto_0","tcp","selected"); %>>TCP</option>
+                                                <option value="udp" <% nvram_match_x("","ip6_pinhole_proto_0","udp","selected"); %>>UDP</option>
+                                            </select></td>
+                                            <td><input type="text" maxlength="5" size="6" class="input" name="ip6_pinhole_port_0" value="<% nvram_get_x("","ip6_pinhole_port_0"); %>" onkeypress="return is_number(this,event);" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td><input type="text" maxlength="39" style="width:286px;" class="input" name="ip6_pinhole_ipaddr_1" value="<% nvram_get_x("","ip6_pinhole_ipaddr_1"); %>" /></td>
+                                            <td><select class="input" name="ip6_pinhole_proto_1">
+                                                <option value="" <% nvram_match_x("","ip6_pinhole_proto_1","","selected"); %>>&mdash;</option>
+                                                <option value="tcp" <% nvram_match_x("","ip6_pinhole_proto_1","tcp","selected"); %>>TCP</option>
+                                                <option value="udp" <% nvram_match_x("","ip6_pinhole_proto_1","udp","selected"); %>>UDP</option>
+                                            </select></td>
+                                            <td><input type="text" maxlength="5" size="6" class="input" name="ip6_pinhole_port_1" value="<% nvram_get_x("","ip6_pinhole_port_1"); %>" onkeypress="return is_number(this,event);" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td><input type="text" maxlength="39" style="width:286px;" class="input" name="ip6_pinhole_ipaddr_2" value="<% nvram_get_x("","ip6_pinhole_ipaddr_2"); %>" /></td>
+                                            <td><select class="input" name="ip6_pinhole_proto_2">
+                                                <option value="" <% nvram_match_x("","ip6_pinhole_proto_2","","selected"); %>>&mdash;</option>
+                                                <option value="tcp" <% nvram_match_x("","ip6_pinhole_proto_2","tcp","selected"); %>>TCP</option>
+                                                <option value="udp" <% nvram_match_x("","ip6_pinhole_proto_2","udp","selected"); %>>UDP</option>
+                                            </select></td>
+                                            <td><input type="text" maxlength="5" size="6" class="input" name="ip6_pinhole_port_2" value="<% nvram_get_x("","ip6_pinhole_port_2"); %>" onkeypress="return is_number(this,event);" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td><input type="text" maxlength="39" style="width:286px;" class="input" name="ip6_pinhole_ipaddr_3" value="<% nvram_get_x("","ip6_pinhole_ipaddr_3"); %>" /></td>
+                                            <td><select class="input" name="ip6_pinhole_proto_3">
+                                                <option value="" <% nvram_match_x("","ip6_pinhole_proto_3","","selected"); %>>&mdash;</option>
+                                                <option value="tcp" <% nvram_match_x("","ip6_pinhole_proto_3","tcp","selected"); %>>TCP</option>
+                                                <option value="udp" <% nvram_match_x("","ip6_pinhole_proto_3","udp","selected"); %>>UDP</option>
+                                            </select></td>
+                                            <td><input type="text" maxlength="5" size="6" class="input" name="ip6_pinhole_port_3" value="<% nvram_get_x("","ip6_pinhole_port_3"); %>" onkeypress="return is_number(this,event);" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="3" style="color:#888;">Allows inbound connections from the WAN to these LAN IPv6 addresses. IPv6 is not NATed; use the host's current address. Leave blank/&mdash; to disable a row.</td>
                                         </tr>
                                     </table>
 

@@ -491,6 +491,18 @@
 			{"ip6_lan_sflt", "", NULL, EVM_RESTART_DHCPD},
 			{"ip6_lan_sfps", "", NULL, EVM_RESTART_DHCPD},
 			{"ip6_lan_sfpe", "", NULL, EVM_RESTART_DHCPD},
+			{"ip6_pinhole_ipaddr_0", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_proto_0", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_port_0", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_ipaddr_1", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_proto_1", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_port_1", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_ipaddr_2", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_proto_2", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_port_2", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_ipaddr_3", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_proto_3", "", NULL, EVM_RESTART_FIREWALL},
+			{"ip6_pinhole_port_3", "", NULL, EVM_RESTART_FIREWALL},
 #endif
 			{0,0,0,0}
 		};

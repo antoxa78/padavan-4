@@ -44,24 +44,45 @@ done
 T1=$(cut -d' ' -f1 /proc/uptime)
 DNS_MS=$(awk -v a="$T0" -v b="$T1" 'BEGIN { printf "%.0f", (b-a)*1000 }')
 
-GW=$(ip route 2>/dev/null | awk '/^default / {
-    for (i = 2; i <= NF; i++)
-        if ($i == "via") { print $(i + 1); exit }
-}')
-# PPPoE default routes are "dev ppp0" with no via next-hop.
-if [ -z "$GW" ]; then
-    GW=$(nvram get wan0_gateway)
+SW_MODE=$(nvram get sw_mode)
+WAN_PROTO=$(nvram get wan_proto)
+GW=""
+
+if [ "$SW_MODE" = "3" ]; then
+    GW=$(ip route 2>/dev/null | awk '/^default / {
+        for (i = 2; i <= NF; i++)
+            if ($i == "via") { print $(i + 1); exit }
+    }')
+elif [ "$WAN_PROTO" = "pppoe" ]; then
+    # PPPoE has no via next-hop.  Do not trust the temporary MAN route
+    # (for example 192.168.31.1) before PPPoE is up.
+    case "$(nvram get wan0_ipaddr)" in
+        ''|0.0.0.0) ;;
+        *) GW=$(nvram get wan0_gateway) ;;
+    esac
+else
+    GW=$(ip route 2>/dev/null | awk '/^default / {
+        for (i = 2; i <= NF; i++)
+            if ($i == "via") { print $(i + 1); exit }
+    }')
+    if [ -z "$GW" ]; then
+        case "$(nvram get wan0_ipaddr)" in
+            ''|0.0.0.0) ;;
+            *) GW=$(nvram get wan0_gateway) ;;
+        esac
+    fi
 fi
+
 case "$GW" in
     ''|0.0.0.0) GW="" ;;
 esac
-if [ -z "$GW" ]; then
+if [ -z "$GW" ] && [ "$SW_MODE" != "3" ]; then
     GW=$(nvram get wan_gateway)
 fi
 case "$GW" in
     ''|0.0.0.0) GW="" ;;
 esac
-if [ -z "$GW" ] && [ "$(nvram get sw_mode)" = "3" ]; then
+if [ -z "$GW" ] && [ "$SW_MODE" = "3" ]; then
     GW=$(nvram get lan_gateway)
     [ "$GW" = "$(nvram get lan_ipaddr)" ] && GW=""
 fi
@@ -93,10 +114,14 @@ LANIP=$(ip -4 addr show br0 2>/dev/null | awk '/inet / {sub(/\/.*/,"",$2); print
 [ -z "$LANIP" ] && LANIP=$(nvram get lan_ipaddr)
 SW=$(nvram get sw_mode)
 if [ "$SW" = "3" ]; then
-    UPSTREAM=$(awk '$1 == "nameserver" {print $2; exit}' "$DIR/resolv.conf" 2>/dev/null)
+    UPSTREAM=$(awk '$1 == "nameserver" && $2 != "127.0.0.1" && $2 != "::1" {print $2; exit}' "$DIR/resolv.conf" 2>/dev/null)
+    [ -z "$UPSTREAM" ] && UPSTREAM=$(nvram get lan_gateway)
 else
     # Router mode: the firmware dnsmasq uses the system resolver file.
-    UPSTREAM=$(awk '$1 == "nameserver" {print $2; exit}' /etc/resolv.conf 2>/dev/null)
+    # Skip the local resolver and report the first real upstream server.
+    UPSTREAM=$(awk '$1 == "nameserver" && $2 != "127.0.0.1" && $2 != "::1" {print $2; exit}' /etc/resolv.conf 2>/dev/null)
+    [ -z "$UPSTREAM" ] && UPSTREAM=$(nvram get wan0_dns 2>/dev/null | awk '{print $1}')
+    [ -z "$UPSTREAM" ] && UPSTREAM=$(nvram get wan_dns 2>/dev/null | awk '{print $1}')
 fi
 [ -z "$UPSTREAM" ] && UPSTREAM="not detected"
 case "$SW" in
@@ -126,15 +151,25 @@ else
     PAUSE_STATE="active"
 fi
 
-DNS6_STATE="disabled"
 if [ "$SW" != "3" ]; then
-    DNS6_STATE="n/a"
-elif [ "$(nvram get adblock_enable)" = "1" ] && \
-        [ "$(nvram get adblock_dns6_block)" = "1" ]; then
-    if /usr/sbin/adblock/dns6.sh status >/dev/null 2>&1; then
+    if [ "$(nvram get adblock_enable)" = "1" ] && \
+            [ "$(nvram get adblock_dns6_block)" = "1" ] && \
+            [ -s "$WORK/hosts.v6" ] && \
+            [ -n "$(nvram get ip6_service)" ] && \
+            [ "$(nvram get ip6_service)" != "disabled" ]; then
         DNS6_STATE="enabled"
     else
-        DNS6_STATE="degraded"
+        DNS6_STATE="disabled"
+    fi
+else
+    DNS6_STATE="disabled"
+    if [ "$(nvram get adblock_enable)" = "1" ] && \
+            [ "$(nvram get adblock_dns6_block)" = "1" ]; then
+        if /usr/sbin/adblock/dns6.sh status >/dev/null 2>&1; then
+            DNS6_STATE="enabled"
+        else
+            DNS6_STATE="degraded"
+        fi
     fi
 fi
 

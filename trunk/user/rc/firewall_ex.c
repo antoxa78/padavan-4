@@ -1356,6 +1356,43 @@ ipt_raw_rules(void)
 }
 
 #if defined (USE_IPV6)
+static void
+include_ip6_pinholes(FILE *fp, const char *wan_if)
+{
+	int i, port;
+	char name[64], proto[8];
+	const char *addr;
+	struct in6_addr a6;
+
+	if (!wan_if || !*wan_if)
+		return;
+
+	for (i = 0; i < 4; i++) {
+		snprintf(name, sizeof(name), "ip6_pinhole_ipaddr_%d", i);
+		addr = nvram_safe_get(name);
+		if (!*addr || inet_pton(AF_INET6, addr, &a6) != 1)
+			continue;
+		if (IN6_IS_ADDR_LOOPBACK(&a6) ||
+		    IN6_IS_ADDR_UNSPECIFIED(&a6) ||
+		    IN6_IS_ADDR_MULTICAST(&a6) ||
+		    IN6_IS_ADDR_LINKLOCAL(&a6))
+			continue;
+
+		snprintf(name, sizeof(name), "ip6_pinhole_proto_%d", i);
+		snprintf(proto, sizeof(proto), "%s", nvram_safe_get(name));
+		if (strcmp(proto, "tcp") != 0 && strcmp(proto, "udp") != 0)
+			continue;
+
+		snprintf(name, sizeof(name), "ip6_pinhole_port_%d", i);
+		port = nvram_get_int(name);
+		if (port < 1 || port > 65535)
+			continue;
+
+		fprintf(fp, "-A FORWARD -i %s -d %s -p %s --dport %d -j ACCEPT\n",
+			wan_if, addr, proto, port);
+	}
+}
+
 static int
 ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
                   char *logaccept, char *logdrop, int tcp_mss_need)
@@ -1601,7 +1638,10 @@ ip6t_filter_rules(char *man_if, char *wan_if, char *lan_if,
 #endif
 		/* Accept LAN other outbound traffic  */
 		fprintf(fp, "-A %s -i %s -j %s\n", dtype, lan_if, "ACCEPT");
-		
+
+		/* Static IPv6 pinholes (WAN -> LAN) */
+		include_ip6_pinholes(fp, wan_if);
+
 		/* Jump to IPv6 pinhole (IGDv2 IP6FC or PCP) */
 		if (nvram_invmatch("upnp_enable_x", "0"))
 			fprintf(fp, "-A %s -j %s\n", dtype, MINIUPNPD_CHAIN_IP6_FORWARD);
