@@ -614,3 +614,149 @@ textarea[readonly] {
     border-radius: 3px 0 0 3px;
 }
 
+/* ===== Settings UI polish ===== */
+body.body_iframe {
+    background: #f3f5f8;
+    color: #263238;
+}
+
+.box.well {
+    background: #ffffff;
+    border: 1px solid #d8dee6;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(31, 45, 61, .08);
+}
+
+.box h2.box_head {
+    border-radius: 7px 7px 0 0;
+    letter-spacing: .2px;
+}
+
+.round_bottom {
+    background: #ffffff;
+    border-radius: 0 0 7px 7px;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    background: #f7f9fc;
+    border-top: 1px solid #e7ebf0;
+    color: #37474f;
+    font-weight: 600;
+}
+
+.table td,
+.table th {
+    border-top-color: #edf0f4;
+    padding: 9px 10px;
+    vertical-align: middle;
+}
+
+.table tr:hover > td {
+    background: #f7fbff;
+}
+
+.table input,
+.table select,
+.table textarea {
+    max-width: 100%;
+}
+
+input[type="text"],
+input[type="password"],
+select,
+textarea {
+    border-color: #cbd5df;
+    border-radius: 4px;
+    box-shadow: none;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+select:focus,
+textarea:focus {
+    border-color: #2b8cc4;
+    box-shadow: 0 0 0 3px rgba(43, 140, 196, .16);
+    outline: 0;
+}
+
+.btn {
+    border-radius: 4px;
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.btn:focus-visible {
+    outline: 2px solid #2b8cc4;
+    outline-offset: 2px;
+}
+
+.help-block,
+.form-note,
+.ui-note {
+    color: #607d8b;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.alert {
+    border-radius: 6px;
+}
+
+.pinhole-table {
+    table-layout: fixed;
+}
+
+.pinhole-table .pinhole-address,
+.pinhole-table .pinhole-port,
+.pinhole-table select {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+.pinhole-table select {
+    min-width: 0;
+}
+
+@media (max-width: 1024px) {
+    .wrapper {
+        width: auto;
+        max-width: 100%;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    body.body_iframe {
+        margin-left: 8px;
+        margin-right: 8px;
+    }
+}
+
+@media (max-width: 767px) {
+    .wrapper {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .round_bottom {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        min-width: 560px;
+    }
+
+    .box h2.box_head {
+        font-size: 13px;
+        text-indent: 8px;
+    }
+
+    .btn {
+        max-width: 100%;
+    }
+}
+
