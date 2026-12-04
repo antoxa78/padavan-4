@@ -565,6 +565,7 @@ void upnpevents_selectfds(fd_set *readset, fd_set *writeset, int * max_fd)
 				upnp_event_notify_connect(obj);
 				if(obj->state != EConnecting)
 					break;
+				/* fall through */
 			case EConnecting:
 			case ESending:
 				FD_SET(obj->s, writeset);

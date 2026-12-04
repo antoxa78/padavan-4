@@ -1,0 +1,34 @@
+# Local build artifacts and extracted dependency trees.
+# These are recreated by the build; only the package recipes belong in git.
+
+trunk/libs/*/*.tar.*
+trunk/libs/libconfuse/confuse-3.3/
+trunk/libs/libcurl/curl-8.16.0/
+trunk/libs/libcurl/curl-8.22.0/
+trunk/libs/liblzo/lzo-2.10/
+trunk/libs/libmnl/libmnl-1.0.4/
+trunk/libs/libnfnetlink/libnfnetlink-1.0.x/Makefile
+trunk/libs/libnfnetlink/libnfnetlink-1.0.x/include/Makefile
+trunk/libs/libnfnetlink/libnfnetlink-1.0.x/libtool
+trunk/libs/libnfnetlink/libnfnetlink-1.0.x/src/Makefile
+trunk/libs/libnfnetlink/libnfnetlink-1.0.x/utils/Makefile
+trunk/libs/libssl/openssl-1.1.1w/
+trunk/libs/libssl/openssl-3.5.9/
+trunk/libs/libssl/openssl-3.5.10/
+trunk/libs/libz/zlib-1.3.1/
+
+trunk/tools/ELFkickers-3.1/sstrip/sstrip
+trunk/tools/lzma/lzma
+trunk/tools/lzma/lzma-4.65/CPP/7zip/Compress/LZMA_Alone/lzma
+trunk/tools/mkimage/mkimage
+trunk/tools/mksquashfs_xz/config_xz_done
+trunk/tools/mksquashfs_xz/mksquashfs
+trunk/tools/mksquashfs_xz/squashfs-4.3/mksquashfs
+trunk/tools/mksquashfs_xz/squashfs-4.3/unsquashfs
+trunk/tools/mksquashfs_xz/unsquashfs
+trunk/tools/mksquashfs_xz/xz-5.2.4/
+
+# Local editor/backup files.
+*~
+*.orig
+*.rej

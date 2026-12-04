@@ -93,7 +93,10 @@ case "$SW" in
     4) MODE="Wireless Bridge";;
     *) MODE="Mode $SW";;
 esac
-WANIP=$(nvram get wan_ipaddr)
+WANIP=$(nvram get wan0_ipaddr)
+case "$WANIP" in
+    ''|0.0.0.0) WANIP=$(nvram get wan_ipaddr) ;;
+esac
 [ "$SW" = "3" ] && WANIP="AP mode (no WAN)"
 [ -z "$WANIP" ] && WANIP="unknown"
 HOSTNAME=$(nvram get computer_name)
