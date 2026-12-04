@@ -209,7 +209,7 @@ void full_restart_ipv6(int ipv6_type_old)
 
 		if (!is_dns_dhcpd_run())
 			start_dns_dhcpd(0);
-		else if (nvram_get_int("ip6_lan_auto") == 0)
+		else
 			restart_dhcpd();
 		reload_nat_modules();
 		restart_firewall();

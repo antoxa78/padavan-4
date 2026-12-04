@@ -97,6 +97,44 @@ function setScenerion(mode){
 <style>
 table {width: 100%;}
 table td {text-align: center; }
+
+/* Operation Mode page */
+.opm-body {padding: 16px 16px 0;}
+
+.opm-modes {display: flex; margin: 0 -6px 12px;}
+.opm-modes > div {flex: 1; min-width: 0; padding: 0 6px;}
+.opm-mode {display: block; position: relative; height: 100%; margin: 0; cursor: pointer;}
+.opm-mode input[type="radio"] {position: absolute; z-index: 1; top: 17px; left: 14px; margin: 0;}
+.opm-card {
+    display: block; box-sizing: border-box; height: 100%;
+    padding: 13px 14px 13px 38px;
+    border: 1px solid #d5d5d5; border-radius: 6px;
+    background: #fff; color: #444; font-weight: bold; line-height: 20px;
+    transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.opm-mode:hover .opm-card {border-color: #8fbfe3;}
+.opm-mode input:checked + .opm-card {border-color: #0077cc; background: #eef6fd; color: #00508c; box-shadow: 0 0 0 1px #0077cc;}
+.opm-mode input:focus-visible + .opm-card {outline: 2px solid #0077cc; outline-offset: 3px;}
+.opm-mode input:disabled, .opm-mode input:disabled + .opm-card {cursor: not-allowed;}
+.opm-mode input:disabled + .opm-card {opacity: .6;}
+
+.opm-panel {border: 1px solid #e1e1e1; border-radius: 6px; background: #fff; overflow: hidden;}
+.opm-desc {box-sizing: border-box; min-height: 73px; padding: 14px 18px; border-bottom: 1px solid #ececec; color: #444; line-height: 22px;}
+.opm-diagram {padding: 18px 10px 14px;}
+.opm-diagram table {margin: 0;}
+.opm-diagram td {padding: 0 2px; vertical-align: middle;}
+.opm-diagram img {display: inline-block; vertical-align: middle;}
+.opm-diagram .opm-arrow img {opacity: .3;}
+.opm-diagram .opm-labels td {padding-top: 10px;}
+.opm-node {display: inline-block; padding: 2px 10px; border-radius: 10px; background: #f0f0f0; color: #555; font-size: 11px; font-weight: bold; line-height: 16px;}
+.opm-node.opm-self {background: #0077cc; color: #fff;}
+
+.opm-note {display: flex; align-items: flex-start; margin-top: 12px; padding: 10px 14px; border: 1px solid #f0dca8; border-radius: 6px; background: #fdf8e8; color: #6b4e0f; line-height: 20px;}
+.opm-note i {flex: none; margin: 3px 10px 0 0; opacity: .65;}
+.opm-note b {white-space: nowrap;}
+
+.opm-actions {margin-top: 16px; padding: 14px 0; border-top: 1px solid #e1e1e1; text-align: center;}
+.opm-actions .btn {width: 219px;}
 </style>
 
 </head>
@@ -151,50 +189,65 @@ table td {text-align: center; }
                             <div class="round_bottom">
                                 <div class="row-fluid">
                                     <div id="tabMenu" class="submenuBlock"></div>
-                                        <div style="margin-left: 10px; margin-top: 10px;">
-                                            <div class="controls">
-                                                <label class="radio inline"><div id="wl_rt" style="display:none;"><input type="radio" name="sw_mode" class="input" value="1" onclick="setScenerion(1);" <% nvram_match_x("IPConnection", "sw_mode", "1", "checked"); %>><#OP_GW_item#></div></label>
-                                                <label class="radio inline"><div id="rt_wo_nat" style="display:none;"><input type="radio" name="sw_mode" class="input" value="4" onclick="setScenerion(4);" <% nvram_match_x("IPConnection", "sw_mode", "4", "checked"); %>><#OP_GW_item#></div></label>
-                                                <label class="radio inline"><div id="wl_ap"><input type="radio" name="sw_mode" class="input" value="3" onclick="setScenerion(3);" <% nvram_match_x("IPConnection", "sw_mode", "3", "checked"); %>><#OP_AP_item#></div></label>
+                                        <div class="opm-body">
+                                            <div class="opm-modes">
+                                                <div id="wl_rt" style="display:none;">
+                                                    <label class="opm-mode">
+                                                        <input type="radio" name="sw_mode" class="input" value="1" onclick="setScenerion(1);" <% nvram_match_x("IPConnection", "sw_mode", "1", "checked"); %>>
+                                                        <span class="opm-card"><#OP_GW_item#></span>
+                                                    </label>
+                                                </div>
+                                                <div id="rt_wo_nat" style="display:none;">
+                                                    <label class="opm-mode">
+                                                        <input type="radio" name="sw_mode" class="input" value="4" onclick="setScenerion(4);" <% nvram_match_x("IPConnection", "sw_mode", "4", "checked"); %>>
+                                                        <span class="opm-card"><#OP_GW_item#></span>
+                                                    </label>
+                                                </div>
+                                                <div id="wl_ap">
+                                                    <label class="opm-mode">
+                                                        <input type="radio" name="sw_mode" class="input" value="3" onclick="setScenerion(3);" <% nvram_match_x("IPConnection", "sw_mode", "3", "checked"); %>>
+                                                        <span class="opm-card"><#OP_AP_item#></span>
+                                                    </label>
+                                                </div>
                                             </div>
 
-                                            <div id="mode_desc" style="margin-left: 0px; margin-top: 10px; margin-right: 10px;" class="alert alert-info"><#OP_GW_desc1#></div>
-                                            <div class="alert alert-warning" style="margin-left: 0px; margin-top: 10px; margin-right: 10px;">
-                                                Switching from AP mode to Router mode automatically changes the LAN IP to <b>192.168.2.1</b> if it would overlap the upstream router's subnet. After the reboot, reconnect to <b>http://192.168.2.1/</b>.
-                                            </div>
-                                        </div>
+                                            <div class="opm-panel">
+                                                <div id="mode_desc" class="opm-desc" aria-live="polite"><#OP_GW_desc1#></div>
 
-                                        <div style="margin-top: 10px; margin-right: 10px; margin-left: 10px;">
-                                            <center><div id="Senario" class="span12" style="height: 170px;">
-                                                <div class="row-fluid">
-                                                    <table style="width: 100%">
+                                                <div id="Senario" class="opm-diagram">
+                                                    <table>
                                                         <tr>
-                                                            <td><span class="label"><#Wireless_Clients#></span></td>
-                                                            <td>&nbsp;</td>
-                                                            <td><span class="label label-info"><#Web_Title#></span></td>
-                                                            <td class="AP">&nbsp;</td>
-                                                            <td class="AP"><span class="label"><#Device_type_02_RT#></span></td>
-                                                            <td>&nbsp;</td>
-                                                            <td id="Internet_span"><span class="label"><#Internet#></span></td>
+                                                            <td><img src="bootstrap/img/wl_device/clients.png" alt=""></td>
+                                                            <td class="opm-arrow"><img src="bootstrap/img/wl_device/arrow-left.png" alt=""></td>
+                                                            <td><img src="bootstrap/img/wl_device/n56u.png" alt=""></td>
+                                                            <td class="AP opm-arrow"><img src="bootstrap/img/wl_device/arrow-left.png" alt=""></td>
+                                                            <td class="AP"><img src="bootstrap/img/wl_device/server.png" alt=""></td>
+                                                            <td class="opm-arrow"><img src="bootstrap/img/wl_device/arrow-left.png" alt=""></td>
+                                                            <td><img src="bootstrap/img/wl_device/globe.png" alt=""></td>
                                                         </tr>
-                                                        <tr>
-                                                            <td><img src="bootstrap/img/wl_device/clients.png"></td>
-                                                            <td><img src="bootstrap/img/wl_device/arrow-left.png"></td>
-                                                            <td><img src="bootstrap/img/wl_device/n56u.png"></td>
-                                                            <td class="AP"><img src="bootstrap/img/wl_device/arrow-left.png"></td>
-                                                            <td class="AP"><img src="bootstrap/img/wl_device/server.png"></td>
-                                                            <td><img src="bootstrap/img/wl_device/arrow-left.png"></td>
-                                                            <td><img src="bootstrap/img/wl_device/globe.png"></td>
+                                                        <tr class="opm-labels">
+                                                            <td><span class="opm-node"><#Wireless_Clients#></span></td>
+                                                            <td>&nbsp;</td>
+                                                            <td><span class="opm-node opm-self"><#Web_Title#></span></td>
+                                                            <td class="AP">&nbsp;</td>
+                                                            <td class="AP"><span class="opm-node"><#Device_type_02_RT#></span></td>
+                                                            <td>&nbsp;</td>
+                                                            <td id="Internet_span"><span class="opm-node"><#Internet#></span></td>
                                                         </tr>
                                                     </table>
+                                                    <div id="ap-line" style="display: none;position: absolute; margin-left: -10000px"></div>
                                                 </div>
+                                            </div>
 
-                                                <div id="ap-line" style="display: none;position: absolute; margin-left: -10000px"></div>
-                                            </div></center>
+                                            <div class="opm-note">
+                                                <i class="icon-warning-sign"></i>
+                                                <div>Switching from AP mode to Router mode automatically changes the LAN IP to <b>192.168.2.1</b> if it would overlap the upstream router's subnet. After the reboot, reconnect to <b>http://192.168.2.1/</b>.</div>
+                                            </div>
+
+                                            <div class="opm-actions">
+                                                <input name="button" type="button" class="btn btn-primary" onClick="saveMode();" value="<#CTL_onlysave#>">
+                                            </div>
                                         </div>
-
-                                        <center><input name="button" type="button" class="btn btn-primary" style="width: 219px;" onClick="saveMode();" value="<#CTL_onlysave#>"></center>
-                                        <br/>
                                 </div>
                             </div>
                         </div>

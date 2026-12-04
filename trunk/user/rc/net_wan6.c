@@ -337,7 +337,8 @@ void wan6_up(char *wan_ifname, int unit)
 {
 	int ipv6_type, allow_ra;
 	char *wan_addr6, *wan_gate6, *wan_addr4, *wan_gate4;
-	char ll6[INET6_ADDRSTRLEN];
+	char ll6[INET6_ADDRSTRLEN + 8];
+	unsigned char ea[ETHER_ADDR_LEN];
 
 	ipv6_type = get_ipv6_type();
 	if (ipv6_type == IPV6_DISABLED)
@@ -384,8 +385,16 @@ void wan6_up(char *wan_ifname, int unit)
 			/* PPP keeps its IPv6CP link-local across an interface
 			 * disable only until the interface is reset.  Restore a
 			 * link-local so odhcp6c can reach the DHCPv6 server. */
-			if (!get_ifaddr6(wan_ifname, 1, ll6))
-				doSystem("ip -6 addr add fe80::1/64 dev %s", wan_ifname);
+			if (!get_ifaddr6(wan_ifname, 1, ll6)) {
+				if (ether_atoe(nvram_safe_get("wan_hwaddr"), ea))
+					snprintf(ll6, sizeof(ll6),
+						"fe80::%02x%02x:%02x%02x:%02x%02x:%02x%02x/64",
+						ea[0] ^ 0x02, ea[1], 0xff, 0xfe,
+						ea[2], ea[3], ea[4], ea[5]);
+				else
+					snprintf(ll6, sizeof(ll6), "fe80::1/64");
+				doSystem("ip -6 addr add %s dev %s", ll6, wan_ifname);
+			}
 			/* wait for interface ready */
 			sleep(2);
 			start_dhcp6c(wan_ifname);
@@ -679,8 +688,9 @@ static void dhcp6c_update_lan(void)
 		return;
 
 	if (store_lan_addr6(lan_addr6)) {
+		/* dnsmasq's constructor:br0 context is rebuilt from netlink
+		 * when the LAN address changes; no dnsmasq restart is needed. */
 		reload_lan_addr6();
-		restart_dhcpd();
 	}
 }
 
@@ -698,7 +708,7 @@ static void dhcp6c_clear(const char *ifname)
 	if (nvram_get_int("ip6_lan_auto")) {
 		nvram_set_temp("lan_addr6", "");
 		clear_lan_addr6();
-		restart_dhcpd();
+		/* dnsmasq removes the constructed context via netlink. */
 	}
 }
 

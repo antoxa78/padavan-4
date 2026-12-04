@@ -56,7 +56,6 @@ var $j = jQuery.noConflict();
 <% sqm_status(); %>
         $j(document).ready(function () {
             init_itoggle('sqm_enable');
-            init_itoggle('sqm_debug_log');
         });
 
         function initial() {
@@ -201,8 +200,6 @@ function getHash(){
                                         <div style="display:none;">
                                             <#running_status#>
                                             <span id="sqm_status"></span>
-                                            <span class="label label-info"><% nvram_get_x("","sqm_qdisc"); %></span>
-                                            <span class="label label-info"><% nvram_get_x("","sqm_script"); %></span>
                                         </div>
 
                                         <div class="sqm-card">
@@ -223,48 +220,6 @@ function getHash(){
                                                         <input type="radio" value="1" name="sqm_enable" id="sqm_enable_1" class="input" <% nvram_match_x("", "sqm_enable", "1", "checked"); %> /> Yes
                                                         <input type="radio" value="0" name="sqm_enable" id="sqm_enable_0" class="input" <% nvram_match_x("", "sqm_enable", "0", "checked"); %> /> No
                                                     </div>
-                                                </div>
-                                            </div>
-                                            <div class="sqm-row">
-                                                <div class="sqm-label">
-                                                    <label for="sqm_flag">Hardware QoS</label>
-                                                </div>
-                                                <div class="sqm-control">
-                                                    <select name="sqm_flag" id="sqm_flag" class="input">
-                                                        <option value="3" <% nvram_match_x("", "sqm_flag", "3", "selected"); %>>Strict P2P mode</option>
-                                                        <option value="1" <% nvram_match_x("", "sqm_flag", "1", "selected"); %>>Normal mode</option>
-                                                        <option value="2" <% nvram_match_x("", "sqm_flag", "2", "selected"); %>>Disabled</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="sqm-card">
-                                            <div class="sqm-card-head"><h3>Queueing</h3></div>
-                                            <div class="sqm-row">
-                                                <div class="sqm-label">
-                                                    <label for="sqm_qdisc">Queue discipline</label>
-                                                </div>
-                                                <div class="sqm-control">
-                                                    <select name="sqm_qdisc" id="sqm_qdisc" class="input">
-                                                        <option value="fq_codel" <% nvram_match_x("","sqm_qdisc", "fq_codel","selected"); %>>fq_codel (*)</option>
-                                                        <option value="codel" <% nvram_match_x("","sqm_qdisc", "codel","selected"); %>>codel</option>
-                                                        <option value="sfq" <% nvram_match_x("","sqm_qdisc", "sfq","selected"); %>>sfq</option>
-                                                        <option value="cake" <% nvram_match_x("","sqm_qdisc", "cake","selected"); %>>cake</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="sqm-row">
-                                                <div class="sqm-label">
-                                                    <label for="sqm_script">Queue script</label>
-                                                </div>
-                                                <div class="sqm-control">
-                                                    <select name="sqm_script" id="sqm_script" class="input">
-                                                        <option value="simple.qos" <% nvram_match_x("","sqm_script", "simple.qos","selected"); %>>simple (*)</option>
-                                                        <option value="simplest.qos" <% nvram_match_x("","sqm_script", "simplest.qos","selected"); %>>simplest</option>
-                                                        <option value="simplest_tbf.qos" <% nvram_match_x("","sqm_script", "simplest_tbf.qos","selected"); %>>simplest_tbf</option>
-                                                        <option value="piece_of_cake.qos" <% nvram_match_x("","sqm_script", "piece_of_cake.qos","selected"); %>>piece_of_cake</option>
-                                                        <option value="layer_cake.qos" <% nvram_match_x("","sqm_script", "layer_cake.qos","selected"); %>>layer_cake</option>
-                                                    </select>
                                                 </div>
                                             </div>
                                         </div>
@@ -290,44 +245,6 @@ function getHash(){
                                                     <div class="input-append">
                                                         <input type="text" maxlength="10" class="input" id="sqm_upload_mbps" name="sqm_upload_mbps" value="<% nvram_get_x("","sqm_upload_mbps"); %>"/><span class="add-on">Mbit/s</span>
                                                     </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="sqm-card">
-                                            <div class="sqm-card-head"><h3>Logging</h3></div>
-                                            <div class="sqm-row">
-                                                <div class="sqm-label">
-                                                    <strong>Enable logging</strong>
-                                                    <span class="sqm-hint"><code>/var/run/sqm/<% nvram_get_x("","sqm_active"); %>.debug.log</code></span>
-                                                </div>
-                                                <div class="sqm-control">
-                                                    <div class="main_itoggle">
-                                                        <div id="sqm_debug_log_on_of">
-                                                            <input type="checkbox" id="sqm_debug_log_fake"
-                                                            <% nvram_match_x("", "sqm_debug_log", "1", "value=1 checked"); %><% nvram_match_x("", "sqm_debug_log", "0", "value=0"); %>
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                    <div style="position: absolute; margin-left: -10000px;">
-                                                        <input type="radio" value="1" name="sqm_debug_log" id="sqm_debug_log_1" class="input" <% nvram_match_x("", "sqm_debug_log", "1", "checked"); %> /> Yes
-                                                        <input type="radio" value="0" name="sqm_debug_log" id="sqm_debug_log_0" class="input" <% nvram_match_x("", "sqm_debug_log", "0", "checked"); %> /> No
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="sqm-row">
-                                                <div class="sqm-label">
-                                                    <label for="sqm_log_level">Log level</label>
-                                                    <span class="sqm-hint">Use debug/trace only for troubleshooting.</span>
-                                                </div>
-                                                <div class="sqm-control">
-                                                    <select name="sqm_log_level" id="sqm_log_level" class="input">
-                                                        <option value="0" <% nvram_match_x("","sqm_log_level", "0","selected"); %>>silent</option>
-                                                        <option value="1" <% nvram_match_x("","sqm_log_level", "1","selected"); %>>error</option>
-                                                        <option value="2" <% nvram_match_x("","sqm_log_level", "2","selected"); %>>warn</option>
-                                                        <option value="5" <% nvram_match_x("","sqm_log_level", "5","selected"); %>>info (*)</option>
-                                                        <option value="8" <% nvram_match_x("","sqm_log_level", "8","selected"); %>>debug</option>
-                                                        <option value="10" <% nvram_match_x("","sqm_log_level", "10","selected"); %>>trace</option>
-                                                    </select>
                                                 </div>
                                             </div>
                                         </div>
