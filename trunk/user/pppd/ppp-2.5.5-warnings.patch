@@ -1,0 +1,66 @@
+--- a/pppd/options.c
++++ b/pppd/options.c
+@@ -485,7 +485,7 @@
+ int
+ ppp_get_path(ppp_path_t type, char *buf, size_t bufsz)
+ {
+-    const char *path;
++    const char *path = NULL;
+ 
+     if (buf && bufsz > 0) {
+         switch (type) {
+@@ -503,7 +503,11 @@
+         case PPP_DIR_CONF:
+             path = PPP_PATH_CONFDIR;
+             break;
++        default:
++            break;
+         }
++        if (!path)
++            return -1;
+         return strlcpy(buf, path, bufsz);
+     }
+     return -1;
+@@ -512,7 +516,7 @@
+ int
+ ppp_get_filepath(ppp_path_t type, const char *name, char *buf, size_t bufsz)
+ {
+-    const char *path;
++    const char *path = NULL;
+ 
+     if (buf && bufsz > 0) {
+         switch (type) {
+@@ -530,7 +534,11 @@
+ 	case PPP_DIR_CONF:
+             path = PPP_PATH_CONFDIR;
+             break;
++        default:
++            break;
+         }
++        if (!path)
++            return -1;
+         return slprintf(buf, bufsz, "%s/%s", path, name);
+     }
+     return -1;
+--- a/pppd/main.c
++++ b/pppd/main.c
+@@ -1287,6 +1287,8 @@
+     case PHASE_DISCONNECT:
+ 	run_net_script(path_net_down, 0, "net-down");
+ 	break;
++    default:
++	break;
+     }
+ 
+     phase = p;
+--- a/pppd/sys-linux.c
++++ b/pppd/sys-linux.c
+@@ -2320,7 +2320,7 @@
+ 
+     /* In some cases the interface could be down already from kernel perspective,
+      * and routes already removed resulting in errno=ESRCH, treat as success */
+-    if (resp == 0 || operation == RTM_DELROUTE && -resp == ESRCH)
++    if (resp == 0 || (operation == RTM_DELROUTE && -resp == ESRCH))
+ 	return 1; /* success */
+ 
+     error("Unable to %s %s %s route: %s", operation == RTM_NEWROUTE ? "add" : "remove",

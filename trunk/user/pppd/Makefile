@@ -31,6 +31,10 @@ extract_test:
 	fi ; \
 	if ! grep -q 'PPP_HAVE_GETAUXVAL' $(SRC_NAME)/pppd/sys-linux.c; then \
 		patch -d $(SRC_NAME) -p1 -i ../ppp-2.5.5-uclibc.patch; \
+	fi ; \
+	if [ ! -f $(SRC_NAME)/.warnings_patched ]; then \
+		patch -d $(SRC_NAME) -p1 -i ../ppp-2.5.5-warnings.patch && \
+			touch $(SRC_NAME)/.warnings_patched; \
 	fi )
 
 config_test:

@@ -124,6 +124,35 @@ function validForm(){
 		document.form.ip6_lan_sfpe.value = parseInt("0x"+o2.value);
 	}
 
+	for (var i = 0; i < 4; i++) {
+		var addr = document.form["ip6_pinhole_ipaddr_" + i];
+		var proto = document.form["ip6_pinhole_proto_" + i];
+		var port = document.form["ip6_pinhole_port_" + i];
+		if (!addr || !proto || !port)
+			continue;
+		var a = addr.value.replace(/^\s+|\s+$/g, '');
+		var p = port.value.replace(/^\s+|\s+$/g, '');
+		if (!a && !p && !proto.value)
+			continue;
+		if (!a) {
+			alert("IPv6 pinhole " + (i + 1) + ": enter the LAN IPv6 address.");
+			addr.focus();
+			return false;
+		}
+		if (!validate_ip6addr(addr))
+			return false;
+		if (proto.value != "tcp" && proto.value != "udp") {
+			alert("IPv6 pinhole " + (i + 1) + ": select TCP or UDP.");
+			proto.focus();
+			return false;
+		}
+		if (!/^[0-9]+$/.test(p) || parseInt(p, 10) < 1 || parseInt(p, 10) > 65535) {
+			alert("IPv6 pinhole " + (i + 1) + ": port must be 1-65535.");
+			port.focus();
+			return false;
+		}
+	}
+
 	return true;
 }
 
