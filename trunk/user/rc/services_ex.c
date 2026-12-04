@@ -228,7 +228,6 @@ fill_dnsmasq_servers(void)
 	FILE *fp;
 	int lock;
 	char word[256], *next, *wan_dns, *wan_dom;
-	const char *storage_dir = "/etc/storage/dnsmasq";
 
 	lock = file_lock("dservers");
 
@@ -260,9 +259,6 @@ fill_dnsmasq_servers(void)
 		}
 	}
 
-	/* fill from user dnsmasq.servers */
-	//load_user_config(fp, storage_dir, "dnsmasq.servers", NULL);
-
 	fclose(fp);
 
 	file_unlock(lock);
@@ -293,7 +289,7 @@ int
 start_dns_dhcpd(int is_ap_mode)
 {
 	FILE *fp;
-	int i_verbose, i_dhcp_enable, is_dhcp_used, is_dns_used,filter_aaaa;
+	int i_verbose, i_dhcp_enable, is_dhcp_used, is_dns_used;
 	int lock;
 	char dhcp_start[32], dhcp_end[32], dns_all[64], dnsv6[40];
 	char *ipaddr, *netmask, *gw, *dns1, *dns2, *dns3, *wins, *domain, *dns6;
@@ -1103,7 +1099,7 @@ write_inadyn_conf(const char *conf_file)
 		/* DDNS 2*/
 		if (ddns2_svc) {
 			fprintf(fp, "provider %s:2 {\n", ddns2_svc);
-			fprintf(fp, "  ssl = %s\n", nvram_get_int("ddns2_ssl") ? "true" : "false");
+			fprintf(fp, "  ssl = %s\n", i_ddns2_ssl ? "true" : "false");
 			fprintf(fp, "  wildcard = %s\n", nvram_get_int("ddns2_wildcard_x") ? "true" : "false");
 			if (i_ddns_source == 0 && strlen(checkip_urls[i_ddns2_checkip].server) > 0) {
 				fprintf(fp, "  checkip-server = \"%s\"\n", checkip_urls[i_ddns2_checkip].server);

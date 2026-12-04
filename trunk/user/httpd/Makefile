@@ -9,6 +9,11 @@ include $(SHDIR)/boards.mk
 include $(SHDIR)/cflags.mk
 
 CFLAGS += -Wall -I. -I$(SHDIR) -I$(SHDIR)/include
+# Keep project-owned code warning-clean.
+CFLAGS += -Wformat-security -Wunused-function -Wunused-variable -Wunused-but-set-variable -Wunused-label
+# GC-sections trial: remove unreachable code/data from the final binary.
+CFLAGS += -ffunction-sections -fdata-sections
+LDFLAGS += -Wl,--gc-sections
 CFLAGS += -I$(USERDIR)/wireless_tools
 CFLAGS += -fPIE
 

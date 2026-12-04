@@ -531,7 +531,7 @@ load_user_config(FILE *fp, const char *dir_name, const char *file_name, const ch
 				continue;
 			
 			line[strlen(line) - 1] = '\n';
-			fprintf(fp, line);
+			fputs(line, fp);
 		}
 		
 		fclose(fp_user);

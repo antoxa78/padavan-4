@@ -183,13 +183,13 @@ static int can_be_ascii_utf8(const uint8_t *str, int sz)
 	int len = strlen (str);
 	uint8_t the_char = hex_char_to_int(str);
 	if (( len >= 2) &&
-		(the_char >= '0' && the_char <= '9')
+		((the_char >= '0' && the_char <= '9')
 		|| (the_char >= 'A' && the_char <= 'Z')
 		|| (the_char >= 'a' && the_char <= 'z')
 		|| the_char == '!' || the_char == '*'
 		|| the_char == '(' || the_char == ')'
 		|| the_char == '_' || the_char == '-'
-		|| the_char == '\'' || the_char == '.') 
+		|| the_char == '\'' || the_char == '.'))
 	{
 		return 1;
 	}

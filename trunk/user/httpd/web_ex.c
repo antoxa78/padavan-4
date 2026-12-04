@@ -74,8 +74,10 @@ static int rt_modified = 0;
 static u64 restart_needed_bits = 0;
 
 static char post_buf[65535] = {0};
+#if defined(APP_SHADOWSOCKS)
 static char post_buf_backup[65535] = {0};
 static char post_json_buf[65535] = {0};
+#endif
 static char next_host[128] = {0};
 static char SystemCmd[128] = {0};
 static int  group_del_map[MAX_GROUP_COUNT+2];
@@ -563,7 +565,7 @@ ej_nvram_match_x(int eid, webs_t wp, int argc, char **argv)
 	
 	if (nvram_match(name, match))
 	{
-		return websWrite(wp, output);
+		return websWrite(wp, "%s", output);
 	}
 
 	return 0;
@@ -582,7 +584,7 @@ ej_nvram_double_match_x(int eid, webs_t wp, int argc, char **argv)
 	
 	if (nvram_match(name, match) && nvram_match(name2, match2))
 	{
-		return websWrite(wp, output);
+		return websWrite(wp, "%s", output);
 	}
 
 	return 0;
@@ -607,11 +609,11 @@ ej_nvram_match_both_x(int eid, webs_t wp, int argc, char **argv)
 	
 	if (nvram_match(name, match))
 	{
-		return websWrite(wp, output);
+		return websWrite(wp, "%s", output);
 	}
 	else
 	{
-		return websWrite(wp, output_not);
+		return websWrite(wp, "%s", output_not);
 	}
 }
 
@@ -633,7 +635,7 @@ ej_nvram_get_list_x(int eid, webs_t wp, int argc, char **argv)
 		return -1;
 	}
 
-	ret += websWrite(wp, nvram_get_list_x(name, which));
+	ret += websWrite(wp, "%s", nvram_get_list_x(name, which));
 	return ret;
 }
 
@@ -697,7 +699,7 @@ ej_nvram_match_list_x(int eid, webs_t wp, int argc, char **argv)
 	}
 
 	if (nvram_match_list_x(name, match, which))
-		return websWrite(wp, output);
+		return websWrite(wp, "%s", output);
 
 	return 0;
 }
@@ -728,7 +730,7 @@ ej_uptime(int eid, webs_t wp, int argc, char **argv)
 	time_t tm;
 
 	time(&tm);
-	return websWrite(wp, rfctime(&tm));
+	return websWrite(wp, "%s", rfctime(&tm));
 }
 
 static int
@@ -1983,10 +1985,11 @@ lanlink_hook(int eid, webs_t wp, int argc, char **argv)
 static int
 wan_action_hook(int eid, webs_t wp, int argc, char **argv)
 {
-	int unit, needed_seconds = 1;
+	int needed_seconds = 1;
 	char *wan_action = websGetVar(wp, "wan_action", "");
-
-	unit = 0;
+#if defined(USE_USB_SUPPORT)
+	int unit = 0;
+#endif
 
 	if (!strcmp(wan_action, "Connect")) {
 		needed_seconds = 5;
@@ -3800,7 +3803,7 @@ apply_cgi(const char *url, webs_t wp)
 				char *value1 = websGetVar(wp, "action_mode", NULL);
 				if (value1 != NULL) {
 					char groupId[64];
-					snprintf(groupId, sizeof(groupId), websGetVar(wp, "group_id", ""));
+					snprintf(groupId, sizeof(groupId), "%s", websGetVar(wp, "group_id", ""));
 					
 					if (!strncmp(value1, " Delete ", 8))
 						apply_cgi_group(wp, sid, NULL, groupId, GROUP_FLAG_DELETE);
@@ -4298,11 +4301,13 @@ static char no_cache_IE[] =
 "Expires: -1"
 ;
 
+#if defined(APP_SHADOWSOCKS)
 static char no_cache_IE7[] =
 "Cache-Control: no-cache\r\n"
 "Pragma: no-cache\r\n"
 "Expires: 0"
 ;
+#endif
 
 #if defined (APP_SCUT)
 static void
@@ -4543,12 +4548,12 @@ ej_backup_nvram(int eid, webs_t wp, int argc, char **argv)
 			continue;
 		v = nvram_safe_get(k);
 		websWrite(wp, "\t%s: '", k);
-		websWrite(wp, v);
+		websWrite(wp, "%s", v);
 		websWrite(wp, "',\n");
 	}
 	free(list);
 	websWrite(wp, "\thttp_id: '");
-	websWrite(wp, nvram_safe_get("http_id"));
+	websWrite(wp, "%s", nvram_safe_get("http_id"));
 	websWrite(wp, "'};\n");
 
 	return 0;

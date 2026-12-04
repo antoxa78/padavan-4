@@ -578,7 +578,6 @@ reload_nat_modules(void)
 	int needed_h323 = 0;
 	int wan_nat_x = nvram_get_int("wan_nat_x");
 #if defined (USE_HW_NAT)
-	char hnat_param[80];
 	int hwnat_allow = is_hwnat_allow();
 	int hwnat_loaded = is_hwnat_loaded();
 	int hw_nat_mode = nvram_get_int("hw_nat_mode");

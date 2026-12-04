@@ -7,6 +7,8 @@ include cflags.mk
 
 CFLAGS += -fPIC
 CFLAGS += -Wall -I. -I./include -I$(ROOTDIR)/$(LINUXDIR)/include/nvram
+# Keep project-owned code warning-clean.
+CFLAGS += -Wformat-security -Wunused-function -Wunused-variable -Wunused-but-set-variable -Wunused-label
 
 LDFLAGS += -L.
 

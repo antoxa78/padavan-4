@@ -260,8 +260,8 @@ iprange_ex_conv(const char *ip_name, int idx)
 {
 	char *ip;
 	char itemname_arr[32];
-	char startip[16], endip[16];
-	int i, j, k;
+	char startip[16];
+	int i, j;
 	int mask;
 
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", ip_name, idx);
@@ -269,24 +269,21 @@ iprange_ex_conv(const char *ip_name, int idx)
 	strcpy(g_buf, "");
 
 	// scan all ip string
-	i=j=k=0;
+	i=j=0;
 	mask=32;
 
 	while (*(ip+i)) {
 		if (*(ip+i)=='*') {
 			startip[j++] = '0';
-			endip[k++] = '0';
 			// 255 is for broadcast
 			mask-=8;
 		} else {
 			startip[j++] = *(ip+i);
-			endip[k++] = *(ip+i);
 		}
 		++i;
 	}
 
 	startip[j++] = 0;
-	endip[k++] = 0;
 
 	if (mask==32)
 		sprintf(g_buf, "%s", startip);
@@ -1137,8 +1134,6 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 		}
 		
 		if (is_nat_enabled) {
-			char *dmz_ip;
-			
 			/* Accept to BattleNET */
 			if (nvram_match("sp_battle_ips", "1"))
 				fprintf(fp, "-A %s -p udp --dport %d -j %s\n", dtype, BATTLENET_PORT, logaccept);
@@ -1148,9 +1143,11 @@ ipt_filter_rules(char *man_if, char *wan_if, char *lan_if, char *lan_ip,
 			fprintf(fp, "-A %s -m %s %s -j %s\n", dtype, "conntrack --ctstate", "DNAT", logaccept);
 #else
 			/* Accept to exposed station (DMZ) */
-			dmz_ip = nvram_safe_get("dmz_ip");
-			if (is_valid_ipv4(dmz_ip))
-				fprintf(fp, "-A %s -d %s -j %s\n", dtype, dmz_ip, logaccept);
+			{
+				char *dmz_ip = nvram_safe_get("dmz_ip");
+				if (is_valid_ipv4(dmz_ip))
+					fprintf(fp, "-A %s -d %s -j %s\n", dtype, dmz_ip, logaccept);
+			}
 			
 			/* Accept to Virtual Servers */
 			if (nvram_match("vts_enable_x", "1"))

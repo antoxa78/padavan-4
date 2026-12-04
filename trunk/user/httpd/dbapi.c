@@ -291,11 +291,11 @@ static int parse_list_result(dbclient *client, char* prefix, webs_t wp, fn_db_pa
 }
 
 int dbclient_list(dbclient* client, char* prefix, webs_t wp, fn_db_parse fn) {
-    int n1, n2;
+    int n1;
 
     n1 = strlen("list") + strlen(prefix) + 2;//list prefix\n
     check_buf(client, n1 + HEADER_PREFIX);
-    n2 = sprintf(client->buf, "%s%07d list %s\n", MAGIC, n1, prefix);
+    sprintf(client->buf, "%s%07d list %s\n", MAGIC, n1, prefix);
     if(0 != write_util(client, n1 + HEADER_PREFIX, 100)) {
         return -1;
     }
