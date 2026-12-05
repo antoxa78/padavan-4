@@ -15,6 +15,8 @@
 #include <net/if.h>
 #include <net/if_arp.h>
 #include <netdb.h>
+#include <resolv.h>
+#include <time.h>
 
 #include <shutils.h>
 #include <netutils.h>
@@ -372,6 +374,47 @@ fixup_hostname(NET_CLIENT* pnet_client)
 	trim_r(hname);
 }
 
+/*
+ * dnsmasq writes lease names to /tmp/dnsmasq.leases but its PTR zone may
+ * not answer for clients that have not renewed since the last boot.  Use
+ * the lease file as a fallback so such clients still get their names.
+ */
+static int
+resolve_from_leases(struct in_addr *dst_ip, NET_CLIENT *pnet_client)
+{
+	FILE *fp;
+	char line[256], lease_mac[32], lease_ip[32], lease_name[64];
+	unsigned long expires;
+	struct in_addr addr;
+
+	fp = fopen("/tmp/dnsmasq.leases", "r");
+	if (!fp)
+		return -1;
+
+	while (fgets(line, sizeof(line), fp)) {
+		if (sscanf(line, "%lu %31s %31s %63s",
+			   &expires, lease_mac, lease_ip, lease_name) != 4)
+			continue;
+
+		if (!inet_aton(lease_ip, &addr) || addr.s_addr != dst_ip->s_addr)
+			continue;
+
+		if (!lease_name[0] || !strcmp(lease_name, "*"))
+			continue;
+
+		strncpy(pnet_client->device_name, lease_name, 18);
+		pnet_client->device_name[18] = 0;
+		fixup_hostname(pnet_client);
+
+		fclose(fp);
+		return pnet_client->device_name[0] ? 0 : -1;
+	}
+
+	fclose(fp);
+
+	return -1;
+}
+
 static int
 resolve_hostname(struct in_addr *dst_ip, NET_CLIENT *pnet_client)
 {
@@ -384,8 +427,24 @@ resolve_hostname(struct in_addr *dst_ip, NET_CLIENT *pnet_client)
 
 	bzero(hname, sizeof(hname));
 	if (getnameinfo((struct sockaddr *)&dst_saddr, sizeof(dst_saddr),
-			 hname, sizeof(hname), NULL, 0, NI_NAMEREQD|NI_NOFQDN) != 0)
-		return -1;
+			 hname, sizeof(hname), NULL, 0, NI_NAMEREQD|NI_NOFQDN) != 0) {
+		/* The daemon may start before DNS/DHCP is ready.  Some libc
+		 * resolvers keep the failed nameserver state, so reload
+		 * /etc/resolv.conf and retry once.  res_init() alone is a
+		 * no-op after the state has been initialized, so clear
+		 * RES_INIT first. */
+		_res.options &= ~RES_INIT;
+		res_init();
+		bzero(hname, sizeof(hname));
+		if (getnameinfo((struct sockaddr *)&dst_saddr, sizeof(dst_saddr),
+				 hname, sizeof(hname), NULL, 0, NI_NAMEREQD|NI_NOFQDN) != 0) {
+			/* Reverse DNS can lag behind DHCP: dnsmasq does not
+			 * know a client's name until its lease is written.
+			 * Use the lease name directly so a boot-time miss
+			 * does not leave the client nameless until restart. */
+			return resolve_from_leases(dst_ip, pnet_client);
+		}
+	}
 
 	strncpy(pnet_client->device_name, hname, 18);
 	fixup_hostname(pnet_client);
@@ -472,6 +531,17 @@ nmap_ping_hosts_again(void)
 	NET_CLIENT *item;
 	int need_update_file = 0;
 	struct in_addr in;
+	static time_t last_name_retry = 0;
+	time_t now;
+	int retry_names;
+
+	/* A client that was probed before dnsmasq knew its lease name stays
+	 * nameless until the next ARP reply.  Retry empty names periodically
+	 * instead of depending on ARP timing. */
+	now = time(NULL);
+	retry_names = (now - last_name_retry >= 30);
+	if (retry_names)
+		last_name_retry = now;
 
 	SLIST_FOREACH(item, &net_clients.head, entry) {
 		if (item->staled)
@@ -480,6 +550,11 @@ nmap_ping_hosts_again(void)
 		in.s_addr = item->ip_addr;
 		if (!is_same_subnet(&in, &my_ipaddr, &my_ipmask))
 			continue;
+
+		if (retry_names && item->macval && !item->device_name[0]) {
+			if (resolve_hostname(&in, item) == 0)
+				need_update_file = 1;
+		}
 		
 		if (item->pending > 2) {
 			NMP_DEBUG("address: %s is expired!!!\n", inet_ntoa(in));
