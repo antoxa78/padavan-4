@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 
 #include <netutils.h>
+#include <shutils.h>
 #include <include/ibox.h>
 
 #include "networkmap.h"
@@ -264,8 +265,10 @@ nbns_query(struct in_addr *src_ip, struct in_addr *dst_ip, NET_CLIENT *pnet_clie
 	if (pnet_client->type == 6)
 		pnet_client->type = 1; // PC
 
+	device_name[17] = 0;
+	trim_r(device_name);
+
 	if (device_name[0]) {
-		device_name[17] = 0;
 		NMP_DEBUG("NBNS Name: %s\n", device_name);
 		if (!pnet_client->device_name[0] && is_valid_hostname(device_name))
 			memcpy(pnet_client->device_name, device_name, 18);

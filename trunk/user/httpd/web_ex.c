@@ -1324,10 +1324,21 @@ update_variables_ex(int eid, webs_t wp, int argc, char **argv)
 			
 			if (strlen(action_mode) > 0) {
 				if (!strcmp(action_mode, " Add ")) {
+					/* Adding a reservation implies the user wants manual
+					 * assignment.  Otherwise the row is stored but never
+					 * used until the separate Yes toggle is applied. */
+					if (!strcmp(group_id, "ManualDHCPList")) {
+						nvram_set("dhcp_static_x", "1");
+						nvram_modified = 1;
+					}
 					result = apply_cgi_group(wp, sid, NULL, group_id, GROUP_FLAG_ADD);
 					if (result == 1) {
 						nvram_set_int_temp(group_id, 1);
 						websWrite(wp, "<script>done_validating(\"%s\");</script>\n", action_mode);
+						/* A DHCP reservation should take effect as soon as it
+						 * is added, not only after a separate Apply. */
+						if (!strcmp(group_id, "ManualDHCPList"))
+							restart_needed_bits |= EVM_RESTART_DHCPD;
 					}
 				}
 				else if (!strcmp(action_mode, " Del ")) {
@@ -1335,6 +1346,10 @@ update_variables_ex(int eid, webs_t wp, int argc, char **argv)
 					if (result == 1) {
 						nvram_set_int_temp(group_id, 1);
 						websWrite(wp, "<script>done_validating(\"%s\");</script>\n", action_mode);
+						if (!strcmp(group_id, "ManualDHCPList")) {
+							nvram_modified = 1;
+							restart_needed_bits |= EVM_RESTART_DHCPD;
+						}
 					}
 				}
 				else if (!strcmp(action_mode, " Restart ")) {

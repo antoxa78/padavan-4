@@ -351,18 +351,21 @@ fixup_hostname(NET_CLIENT* pnet_client)
 {
 	int i;
 	char *hname = (char *)pnet_client->device_name;
-	char *p = hname;
 
-	for (i = 0; i < 18; i++) {
-		unsigned char c = (unsigned char)*p;
+	/* Only sanitize the actual name.  The buffer is usually
+	 * zero-padded after a shorter hostname (or completely empty when
+	 * resolution failed); converting that padding to underscores
+	 * turns an empty name into a non-empty one and prevents the
+	 * resolver from retrying later. */
+	for (i = 0; i < 18 && hname[i] != '\0'; i++) {
+		unsigned char c = (unsigned char)hname[i];
 
 		/* Device names are rendered by the web UI.  Keep HTML/JS
 		 * metacharacters out of the data rather than relying on every
 		 * page to escape them. */
 		if (c < 0x20 || c == '<' || c == '>' || c == '"' ||
 		    c == '\'' || c == '&' || c == '\\')
-			*p = '_';
-		p++;
+			hname[i] = '_';
 	}
 
 	hname[18] = '\0';

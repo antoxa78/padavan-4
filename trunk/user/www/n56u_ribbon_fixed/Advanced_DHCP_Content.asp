@@ -257,7 +257,12 @@ function change_dhcp_static_enabled(){
 }
 
 function done_validating(action){
-	refreshpage();
+	/* Add/Del now restart dnsmasq so the new reservation is active
+	 * immediately; give the service a moment before reloading. */
+	if (action == " Add " || action == " Del ")
+		refreshpage(2);
+	else
+		refreshpage();
 }
 
 function markGroupMDHCP(o, c, b) {
