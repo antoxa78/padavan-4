@@ -40,20 +40,54 @@
 /* state match - use xt_state (xt_conntrack more slower than xt_state) */
 #define CT_STATE		"state --state"
 
+#define G_BUF_POOL_SIZE	8192
+
 static char *g_buf;
-static char g_buf_pool[1024];
+static char g_buf_pool[G_BUF_POOL_SIZE];
 
 static void
-g_buf_init()
+g_buf_init(void)
 {
 	g_buf = g_buf_pool;
 	g_buf_pool[0] = 0;
 }
 
+static size_t
+g_buf_left(void)
+{
+	return (size_t)(g_buf_pool + sizeof(g_buf_pool) - g_buf);
+}
+
+static void
+g_buf_set(const char *s)
+{
+	snprintf(g_buf, g_buf_left(), "%s", s ? s : "");
+}
+
+static void
+g_buf_cat(const char *s)
+{
+	size_t used = strlen(g_buf);
+	size_t left = g_buf_left();
+
+	if (used < left)
+		snprintf(g_buf + used, left - used, "%s", s ? s : "");
+}
+
 static char *
 g_buf_alloc(char *g_buf_now)
 {
-	g_buf += strlen(g_buf_now)+1;
+	size_t len = strlen(g_buf_now) + 1;
+	size_t left = g_buf_left();
+
+	if (len >= left) {
+		/* Keep the pool NUL-terminated and all earlier strings valid. */
+		g_buf = g_buf_pool + sizeof(g_buf_pool) - 1;
+		*g_buf = '\0';
+		return (g_buf_now);
+	}
+
+	g_buf += len;
 
 	return (g_buf_now);
 }
@@ -68,15 +102,15 @@ proto_conv(const char *proto_name, int idx)
 	proto = nvram_safe_get(itemname_arr);
 
 	if (!strncasecmp(proto, "Both", 4))
-		strcpy(g_buf, "both");
+		g_buf_set("both");
 	else if (!strncasecmp(proto, "TCP", 3))
-		strcpy(g_buf, "tcp");
+		g_buf_set("tcp");
 	else if (!strncasecmp(proto, "UDP", 3))
-		strcpy(g_buf, "udp");
+		g_buf_set("udp");
 	else if (!strncasecmp(proto, "OTHER", 5))
-		strcpy(g_buf, "other");
+		g_buf_set("other");
 	else
-		strcpy(g_buf, "tcp");
+		g_buf_set("tcp");
 
 	return (g_buf_alloc(g_buf));
 }
@@ -90,18 +124,18 @@ protoflag_conv(const char *proto_name, int idx, int isFlag)
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", proto_name, idx);
 	proto = nvram_safe_get(itemname_arr);
 
-	strcpy(g_buf, "");
+	g_buf_set("");
 
 	if (!isFlag) {
 		if (!strncasecmp(proto, "UDP", 3))
-			strcpy(g_buf, "udp");
+			g_buf_set("udp");
 		else if (!strncasecmp(proto, "OTHER", 5))
-			strcpy(g_buf, "other");
+			g_buf_set("other");
 		else
-			strcpy(g_buf, "tcp");
+			g_buf_set("tcp");
 	} else {
 		if (strlen(proto)>3 && !strncasecmp(proto, "TCP", 3))
-			strcpy(g_buf, proto+4);
+			g_buf_set(proto+4);
 	}
 
 	return (g_buf_alloc(g_buf));
@@ -113,7 +147,7 @@ portrange_conv(const char *port_name, int idx)
 	char itemname_arr[32];
 
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", port_name, idx);
-	strcpy(g_buf, nvram_safe_get(itemname_arr));
+	g_buf_set(nvram_safe_get(itemname_arr));
 
 	return (g_buf_alloc(g_buf));
 }
@@ -124,7 +158,7 @@ ip_conv(const char *ip_name, int idx)
 	char itemname_arr[32];
 
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", ip_name, idx);
-	strcpy(g_buf, nvram_safe_get(itemname_arr));
+	g_buf_set(nvram_safe_get(itemname_arr));
 
 	return (g_buf_alloc(g_buf));
 }
@@ -135,7 +169,7 @@ general_conv(const char *ip_name, int idx)
 	char itemname_arr[32];
 
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", ip_name, idx);
-	strcpy(g_buf, nvram_safe_get(itemname_arr));
+	g_buf_set(nvram_safe_get(itemname_arr));
 
 	return (g_buf_alloc(g_buf));
 }
@@ -145,16 +179,16 @@ filter_conv(char *proto, char *flag, char *srcip, char *srcport, char *dstip, ch
 {
 	char newstr[128];
 
-	strcpy(g_buf, "");
+	g_buf_set("");
 
 	if (strcmp(proto, "") != 0) {
 		snprintf(newstr, sizeof(newstr), " -p %s", proto);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	if (strcmp(flag, "") != 0) {
 		snprintf(newstr, sizeof(newstr), " --tcp-flags %s %s", flag, flag);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	if (strcmp(srcip, "") != 0) {
@@ -162,12 +196,12 @@ filter_conv(char *proto, char *flag, char *srcip, char *srcport, char *dstip, ch
 			snprintf(newstr, sizeof(newstr), " --src-range %s", srcip);
 		else
 			snprintf(newstr, sizeof(newstr), " -s %s", srcip);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	if (strcmp(srcport, "") != 0) {
 		snprintf(newstr, sizeof(newstr), " --sport %s", srcport);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	if (strcmp(dstip, "") != 0) {
@@ -175,12 +209,12 @@ filter_conv(char *proto, char *flag, char *srcip, char *srcport, char *dstip, ch
 			snprintf(newstr, sizeof(newstr), " --dst-range %s", dstip);
 		else
 			snprintf(newstr, sizeof(newstr), " -d %s", dstip);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	if (strcmp(dstport, "") != 0) {
 		snprintf(newstr, sizeof(newstr), " --dport %s", dstport);
-		strcat(g_buf, newstr);
+		g_buf_cat(newstr);
 	}
 
 	return (g_buf_alloc(g_buf));
@@ -260,19 +294,19 @@ iprange_ex_conv(const char *ip_name, int idx)
 {
 	char *ip;
 	char itemname_arr[32];
-	char startip[16];
+	char startip[INET_ADDRSTRLEN];
 	int i, j;
 	int mask;
 
 	snprintf(itemname_arr, sizeof(itemname_arr), "%s%d", ip_name, idx);
 	ip = nvram_safe_get(itemname_arr);
-	strcpy(g_buf, "");
+	g_buf_set("");
 
 	// scan all ip string
 	i=j=0;
 	mask=32;
 
-	while (*(ip+i)) {
+	while (*(ip+i) && j < (int)sizeof(startip) - 1) {
 		if (*(ip+i)=='*') {
 			startip[j++] = '0';
 			// 255 is for broadcast
@@ -283,14 +317,17 @@ iprange_ex_conv(const char *ip_name, int idx)
 		++i;
 	}
 
-	startip[j++] = 0;
+	startip[j] = 0;
+
+	if (mask < 0)
+		mask = 0;
 
 	if (mask==32)
-		sprintf(g_buf, "%s", startip);
+		g_buf_set(startip);
 	else if (mask==0)
-		strcpy(g_buf, "");
+		g_buf_set("");
 	else
-		sprintf(g_buf, "%s/%d", startip, mask);
+		snprintf(g_buf, g_buf_left(), "%s/%d", startip, mask);
 
 	return (g_buf_alloc(g_buf));
 }
@@ -2068,12 +2105,12 @@ ipt_nat_rules(char *man_if, char *man_ip,
 			if (vpn_proto_mask & 0x04) {
 				if (ovpns_hash != 0) {
 					const char *ov_prot = (ovpns_hash & (1u << 16)) ? "tcp" : "udp";
-					fprintf(fp, "-A %s -p %s --dport %d -j RETURN\n",
+					fprintf(fp, "-A %s -p %s --dport %u -j RETURN\n",
 							dtype, ov_prot, (ovpns_hash & 0xffff));
 				}
 				if (ovpnc_hash != 0 && ovpnc_hash != ovpns_hash) {
 					const char *ov_prot = (ovpnc_hash & (1u << 16)) ? "tcp" : "udp";
-					fprintf(fp, "-A %s -p %s --dport %d -j RETURN\n",
+					fprintf(fp, "-A %s -p %s --dport %u -j RETURN\n",
 							dtype, ov_prot, (ovpnc_hash & 0xffff));
 				}
 			}

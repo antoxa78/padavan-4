@@ -210,23 +210,26 @@ char *
 safe_pppd_line(const char *line, char *buf, size_t buf_size)
 {
 	const char special_chars[] = "'\\";
-	char *src, *dst;
-	size_t dst_len;
+	char *dst;
+	size_t left;
 
-	if (!buf || buf_size <= strlen(line))
-		return (char *)line;
+	if (!buf || buf_size == 0)
+		return NULL;
+	if (!line)
+		line = "";
 
 	dst = buf;
-	dst_len = buf_size;
-	src = (char *)line;
+	left = buf_size;
 
-	while (*src != '\0' && dst_len > 2) {
-		if (strchr(special_chars, *src)) {
+	while (*line != '\0' && left > 1) {
+		if (strchr(special_chars, *line)) {
+			if (left <= 2)
+				break;
 			*dst++ = '\\';
-			dst_len--;
+			left--;
 		}
-		*dst++ = *src++;
-		dst_len--;
+		*dst++ = *line++;
+		left--;
 	}
 
 	*dst = '\0';

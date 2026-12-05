@@ -860,8 +860,12 @@ char *get_ifaddr6(const char *ifname, int linklocal, char *p_addr6s)
 				continue;
 			if (inet_ntop(ife->ifa_addr->sa_family, &addr6->sin6_addr, p_addr6s, INET6_ADDRSTRLEN) != NULL) {
 				prefix = get_prefix6_len((struct sockaddr_in6 *)ife->ifa_netmask);
-				if (prefix > 0 && prefix < 128)
-					sprintf(p_addr6s, "%s/%d", p_addr6s, prefix);
+				if (prefix > 0 && prefix < 128) {
+					size_t len = strlen(p_addr6s);
+
+					snprintf(p_addr6s + len, INET6_ADDRSTRLEN - len,
+						"/%d", prefix);
+				}
 				ret = p_addr6s;
 				break;
 			}
@@ -876,7 +880,7 @@ char *get_ifaddr6(const char *ifname, int linklocal, char *p_addr6s)
 	FILE *fp;
 	char *ret = NULL;
 	char addr6s[INET6_ADDRSTRLEN], addr6p[8][8], devname[32];
-	int if_idx, plen, scope, scope_need, dad_status;
+	unsigned int if_idx, plen, scope, scope_need, dad_status;
 	struct in6_addr addr6;
 
 	scope_need = (linklocal) ? 0x20 : 0x00;
@@ -899,8 +903,12 @@ char *get_ifaddr6(const char *ifname, int linklocal, char *p_addr6s)
 			addr6p[4], addr6p[5], addr6p[6], addr6p[7]);
 		if (inet_pton(AF_INET6, addr6s, &addr6) > 0 &&
 		    inet_ntop(AF_INET6, &addr6, p_addr6s, INET6_ADDRSTRLEN) != NULL) {
-			if (plen > 0 && plen < 128)
-				sprintf(p_addr6s, "%s/%d", p_addr6s, plen);
+			if (plen > 0 && plen < 128) {
+				size_t len = strlen(p_addr6s);
+
+				snprintf(p_addr6s + len, INET6_ADDRSTRLEN - len,
+					"/%u", plen);
+			}
 			ret = p_addr6s;
 			break;
 		}

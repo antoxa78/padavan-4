@@ -3979,10 +3979,14 @@ nvram_add_group_table(webs_t wp, char *serviceId, struct variable *v, int count)
     	   }
     	}
     	
-    	if (fieldCount==0)
-    	   sprintf(bufs, "%s", buf);
-    	else
-    	   snprintf(bufs, sizeof(bufs), "%s%s", bufs, buf);
+            if (fieldCount==0) {
+               snprintf(bufs, sizeof(bufs), "%s", buf);
+            } else {
+               size_t used = strlen(bufs);
+
+               if (used < sizeof(bufs) - 1)
+                  snprintf(bufs + used, sizeof(bufs) - used, "%s", buf);
+            }
     	
     	fieldCount++;
     }
@@ -4459,7 +4463,7 @@ ej_netdev(int eid, webs_t wp, int argc, char **argv)
 	for (i = 0; i < BOARD_NUM_ETH_EPHY; i++) {
 		if (get_eth_port_bytes(i, &rx, &tx) < 0)
 			continue;
-		fprintf(wp, "%c'ESW_P%d':{id:%d,rx:0x%llx,tx:0x%llx}\n", comma, i, 0, rx, tx);
+		fprintf(wp, "%c'ESW_P%u':{id:%d,rx:0x%llx,tx:0x%llx}\n", comma, i, 0, rx, tx);
 		if (comma != ',')
 			comma = ',';
 	}
@@ -4563,7 +4567,7 @@ ej_backup_nvram(int eid, webs_t wp, int argc, char **argv)
 static int
 ej_get_usb_ports_info(int eid, webs_t wp, int argc, char **argv)
 {
-	websWrite(wp, "function get_usb_ports_num(){return %u;}\n", 0);
+	websWrite(wp, "function get_usb_ports_num(){return %u;}\n", 0u);
 	websWrite(wp, "function get_device_type_usb(port_num){return \"unknown\";}\n");
 	websWrite(wp, "function printer_ports(){return [];}\n");
 	websWrite(wp, "function modem_ports(){return [];}\n");

@@ -39,7 +39,7 @@ echo_done() {
 }
 
 echo_process() {
-  echo -ne " + $@\r"
+  printf ' + %s\r' "$*"
 }
 
 is_cn_valid() {

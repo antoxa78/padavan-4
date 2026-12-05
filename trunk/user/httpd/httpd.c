@@ -355,7 +355,7 @@ find_mac_from_ip(const uaddr *ip, unsigned char *p_out_mac, int *p_out_lan)
 		
 		while (fgets(buffer, sizeof(buffer), fp)) {
 			arp_flags = 0;
-			if (sscanf(buffer, "%s %*s 0x%x %31s %*s %31s", s_addr2, &arp_flags, arp_mac, arp_if) == 4) {
+			if (sscanf(buffer, "%15s %*s 0x%x %31s %*s %31s", s_addr2, &arp_flags, arp_mac, arp_if) == 4) {
 				if ((arp_flags & 0x02) && !strcmp(s_addr1, s_addr2) && strcmp(arp_mac, "00:00:00:00:00:00")) {
 					if (ether_atoe(arp_mac, p_out_mac)) {
 						if (p_out_lan)
@@ -699,7 +699,7 @@ send_headers( int status, const char *title, const char *extra_header, const cha
 	} else if (st) {
 		now += CACHE_AGE_VAL;
 		strftime( timebuf, sizeof(timebuf), RFC1123FMT, gmtime( &now ) );
-		fprintf( conn_fp, "Cache-Control: max-age=%u\r\n", CACHE_AGE_VAL );
+		fprintf( conn_fp, "Cache-Control: max-age=%u\r\n", (unsigned int)CACHE_AGE_VAL );
 		fprintf( conn_fp, "Expires: %s\r\n", timebuf );
 		if (st->st_mtime != 0) {
 			now = st->st_mtime;

@@ -196,7 +196,7 @@ func_fill()
 	dir_crond="$dir_storage/cron/crontabs"
 	dir_wlan="$dir_storage/wlan"
 	dir_chnroute="$dir_storage/chinadns"
-	#dir_gfwlist="$dir_storage/gfwlist"
+	dir_gfwlist="$dir_storage/gfwlist"
 
 	script_start="$dir_storage/start_script.sh"
 	script_started="$dir_storage/started_script.sh"
@@ -516,7 +516,7 @@ EOF
 EOF
 	fi
 
-	if [ -d $dir_gfwlist ]; then
+	if [ -d "$dir_gfwlist" ]; then
 		cat >> "$user_dnsmasq_conf" <<EOF
 ### gfwlist related (resolve by port 5353)
 #min-cache-ttl=3600
