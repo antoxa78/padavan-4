@@ -227,8 +227,9 @@ nvram set adblock_health_reason="$REASON"
 
 # Recent blocked domains, excluding allowlisted names plus wildcard and DoH
 # blocks (the Allow button can only remove hosts-list entries).
-ALLOW_TMP=$WORK/allow.tmp
-WILD_TMP=$WORK/wild.tmp
+ALLOW_TMP=$WORK/allow.$$.tmp
+WILD_TMP=$WORK/wild.$$.tmp
+trap 'rm -f "$ALLOW_TMP" "$WILD_TMP"' EXIT
 grep -v '^[[:space:]]*#' "$DIR/custom.allow" 2>/dev/null |
     tr -d '\r' | tr 'A-Z' 'a-z' | sed '/^[[:space:]]*$/d' > "$ALLOW_TMP"
 sed -n 's|^address=/\([^/]*\)/0\.0\.0\.0$|\1|p' \

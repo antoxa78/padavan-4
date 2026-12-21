@@ -231,6 +231,8 @@ var pauseUntil = parseInt('<% nvram_get_x("", "adblock_pause_until"); %>', 10);
 if (isNaN(pauseUntil)) pauseUntil = 0;
 var actionPending = false;
 var formDirty = false;
+var healthRefreshTimer = null;
+var healthRefreshInFlight = false;
 
 function initial() {
     show_banner(1);
@@ -475,13 +477,7 @@ function renderRecent() {
         empty.style.display = html ? 'none' : '';
 }
 
-function postAction(script, fields, onSuccess) {
-    if (typeof login_safe === 'function' && !login_safe())
-        return false;
-    if (!window.fetch || !window.URLSearchParams) {
-        alert('This browser cannot run this action. Please use a current browser.');
-        return false;
-    }
+function runAction(script, fields) {
     var body = new URLSearchParams();
     body.append('action_mode', ' Apply ');
     body.append('action_script', script);
@@ -492,13 +488,25 @@ function postAction(script, fields, onSuccess) {
         if (Object.prototype.hasOwnProperty.call(fields, k))
             body.append(k, fields[k]);
     }
-    showLoading();
-    fetch('/start_apply.htm', {
+    return fetch('/start_apply.htm', {
         method: 'POST',
         body: body,
         credentials: 'same-origin'
     }).then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r;
+    });
+}
+
+function postAction(script, fields, onSuccess) {
+    if (typeof login_safe === 'function' && !login_safe())
+        return false;
+    if (!window.fetch || !window.URLSearchParams) {
+        alert('This browser cannot run this action. Please use a current browser.');
+        return false;
+    }
+    showLoading();
+    runAction(script, fields).then(function() {
         if (typeof onSuccess === 'function')
             onSuccess();
         else
@@ -510,8 +518,68 @@ function postAction(script, fields, onSuccess) {
     return true;
 }
 
-function refreshHealth() {
-    postAction('adblock_health.sh', {});
+function parsedField(doc, id) {
+    var el = doc ? doc.getElementById(id) : null;
+    return el ? (el.textContent || '') : null;
+}
+
+function applyHealthSnapshot(html) {
+    if (!window.DOMParser)
+        return false;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var health = parsedField(doc, 'healthData');
+    var reason = parsedField(doc, 'healthReasonData');
+    var recent = parsedField(doc, 'recentData');
+    var state = parsedField(doc, 'healthStateData');
+    if (health === null || state === null)
+        return false;
+    var healthEl = document.getElementById('healthData');
+    var reasonEl = document.getElementById('healthReasonData');
+    var recentEl = document.getElementById('recentData');
+    if (healthEl)
+        healthEl.value = health;
+    if (reasonEl && reason !== null)
+        reasonEl.value = reason;
+    if (recentEl && recent !== null)
+        recentEl.value = recent;
+    healthState = state.replace(/^\s+|\s+$/g, '');
+    renderHealth();
+    renderRecent();
+    return true;
+}
+
+function refreshHealth(silent) {
+    if (!silent) {
+        postAction('adblock_health.sh', {});
+        return;
+    }
+    if (healthRefreshInFlight) {
+        scheduleAutoRefresh();
+        return;
+    }
+    if ((typeof login_safe === 'function' && !login_safe()) ||
+            !window.fetch || !window.URLSearchParams || !window.DOMParser) {
+        scheduleAutoRefresh();
+        return;
+    }
+    healthRefreshInFlight = true;
+    runAction('adblock_health.sh', {}).then(function() {
+        return fetch('/Advanced_Adblock_Diagnostics.asp?_=' + (new Date().getTime()), {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store'
+        });
+    }).then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+    }).then(function(html) {
+        healthRefreshInFlight = false;
+        applyHealthSnapshot(html);
+        scheduleAutoRefresh();
+    }).catch(function() {
+        healthRefreshInFlight = false;
+        scheduleAutoRefresh();
+    });
 }
 
 function allowDomain(domain) {
@@ -525,30 +593,36 @@ function allowDomain(domain) {
 }
 
 function maybeRefreshHealth() {
-    var data = document.getElementById('healthData');
-    if (!data)
+    if (!document.getElementById('healthData'))
         return;
-    // New snapshots start with "LAN IP|".  Refresh once after upgrading from
-    // the older format so the router rows appear without pressing Refresh.
-    if (data.value.trim() && data.value.indexOf('LAN IP|') === 0)
-        return;
-    try {
-        if (sessionStorage.getItem('adblockHealthTried3') === '1')
-            return;
-        sessionStorage.setItem('adblockHealthTried3', '1');
-    } catch (e) {
-        return;
-    }
-    refreshHealth();
+    // Update the embedded snapshot right after loading, then keep refreshing
+    // it periodically so the Router & health card never stays stale.
+    refreshHealth(true);
 }
 
 function scheduleAutoRefresh() {
-    if (healthState !== 'starting' && !isActivePhase())
-        return;
-    setTimeout(function() {
-        if (!formDirty && !actionPending)
-            refreshHealth();
-    }, 8000);
+    if (healthRefreshTimer) {
+        clearTimeout(healthRefreshTimer);
+        healthRefreshTimer = null;
+    }
+    var active = healthState === 'starting' || isActivePhase();
+    healthRefreshTimer = setTimeout(function() {
+        healthRefreshTimer = null;
+        if (actionPending || healthRefreshInFlight) {
+            scheduleAutoRefresh();
+            return;
+        }
+        if (healthState === 'starting' || isActivePhase()) {
+            // Reload the whole page while starting/updating so every status
+            // field follows the transition, unless the form has edits.
+            if (!formDirty)
+                refreshHealth();
+            else
+                scheduleAutoRefresh();
+            return;
+        }
+        refreshHealth(true);
+    }, active ? 8000 : 30000);
 }
 
 function exportSettings() {
@@ -595,6 +669,7 @@ function done_validating(action) {
 
     <textarea id="healthData" style="display:none;"><% nvram_get_x("", "adblock_health"); %></textarea>
     <textarea id="healthReasonData" style="display:none;"><% nvram_get_x("", "adblock_health_reason"); %></textarea>
+    <textarea id="healthStateData" style="display:none;"><% nvram_get_x("", "adblock_health_state"); %></textarea>
     <textarea id="recentData" style="display:none;"><% nvram_get_x("", "adblock_recent"); %></textarea>
 
     <div class="container-fluid">
